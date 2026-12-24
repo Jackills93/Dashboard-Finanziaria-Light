@@ -13,9 +13,9 @@
 <style>
 /* ============================================================
    BILANCIO DOMESTICO — foglio di stile unico
-   Mondo visivo: charcoal caldo + teal desaturato (ereditato dal
-   progetto Personal-Finance). Tema singolo deliberato: ogni
-   colore e il fondo sono dipinti esplicitamente.
+   Mondo visivo: charcoal caldo + teal desaturato. Tema di base
+   unico (personalizzabile dalle Impostazioni): ogni colore e il
+   fondo sono dipinti esplicitamente.
    ============================================================ */
 :root{
   --ground:#171614; --panel:#1E1C19; --raised:#262320; --line:#33302B; --line-soft:#2A2723;
@@ -399,7 +399,6 @@ svg.chart{width:100%; height:100%; display:block; overflow:visible;}
 
 /* ============================================================
    RESTYLING — dashboard, movimenti, navigazione mobile
-   (stesse scelte di layout del progetto Personal-Finance)
    ============================================================ */
 .btn-icon{display:inline-flex; align-items:center; gap:6px;}
 .link-btn{background:none; border:0; color:var(--accent); font:inherit; font-size:13px; font-weight:500; cursor:pointer; padding:4px 0; white-space:nowrap;}
@@ -632,6 +631,7 @@ svg.chart{width:100%; height:100%; display:block; overflow:visible;}
 .help-item.phone{grid-template-columns:minmax(0,1fr) 280px;}
 .help-text{font-size:14px; line-height:1.6; color:var(--dim);}
 .help-text h2{font-size:17px; font-weight:600; color:var(--ink); margin:0 0 12px; letter-spacing:-.01em;}
+.help-text h3{font-size:14.5px; font-weight:600; color:var(--ink); margin:20px 0 8px; padding-top:16px; border-top:1px solid var(--line);}
 .help-text b{color:var(--ink);}
 .help-text p{margin:0 0 10px;}
 .help-text ol,.help-text ul{margin:0 0 10px; padding-left:20px;}
@@ -680,7 +680,7 @@ try{
 
   <header class="top">
     <div class="brand">
-      <div class="eyebrow">Bilancio famigliare</div>
+      <div class="eyebrow">Bilancio familiare</div>
       <h1>Bilancio Domestico</h1>
       <div class="sub">Dati salvati solo in questo browser · nessun server</div>
     </div>
@@ -1044,7 +1044,7 @@ try{
       <div class="panel">
         <h2>Persone <small>per dividere le spese in una coppia o in famiglia</small></h2>
         <div class="row" style="margin-bottom:12px;">
-          <div class="f" style="flex:0 0 220px;"><label>Nome</label><input type="text" id="pName" placeholder="Es. Pietro"></div>
+          <div class="f" style="flex:0 0 220px;"><label>Nome</label><input type="text" id="pName" placeholder="Es. Anna"></div>
           <button class="b pri" id="btnAddPerson">Aggiungi</button>
         </div>
         <div class="row" id="personList" style="gap:8px;"></div>
@@ -1142,6 +1142,33 @@ try{
   <li>In <b>Budget</b> sistema le categorie e i limiti mensili.</li>
   <li>Da qui in poi la <b>Dashboard</b> mostra saldo, entrate e uscite del mese, gli ultimi 6 mesi, le prossime scadenze e le spese per categoria. Con ◀ ▶ cambi mese, con i pulsanti in alto a destra filtri per persona.</li>
 </ol>
+
+<h3>Mettere l'app sulla schermata Home</h3>
+<p><b>iPhone e iPad (Safari)</b></p>
+<ol>
+  <li>Apri il link in <b>Safari</b>. Se l'hai ricevuto su WhatsApp o Telegram, tocca prima «Apri in Safari»: da Chrome o dall'anteprima interna l'opzione non c'è.</li>
+  <li>Tocca il pulsante <b>Condividi</b> ⬆ nella barra in basso.</li>
+  <li>Scorri l'elenco e tocca <b>Aggiungi alla schermata Home</b>, poi <b>Aggiungi</b>.</li>
+  <li>Da quel momento apri l'app sempre dall'icona: si apre a schermo intero e Safari non cancella i dati dopo 7 giorni senza visite.</li>
+</ol>
+<p>L'app aggiunta alla Home ha una memoria separata da Safari: se avevi già inserito dati aprendo il link in Safari, fai un backup lì e ripristinalo nell'app installata (vedi sotto).</p>
+<p><b>Android (Chrome)</b></p>
+<ol>
+  <li>Apri il link in <b>Chrome</b>.</li>
+  <li>Premi <b>⤓ Installa</b> in alto nell'app, oppure apri il menu ⋮ e scegli <b>Installa app</b> (su alcuni telefoni «Aggiungi a schermata Home»).</li>
+  <li>Conferma: l'icona compare tra le app e si apre a schermo intero. I dati sono gli stessi che vedi in Chrome.</li>
+</ol>
+
+<h3>Dove finiscono i tuoi dati</h3>
+<ul>
+  <li><b>Restano solo su questo dispositivo</b>, nella memoria del browser. Non c'è nessun account e nessun server: chi ti ha dato il link non vede niente di quello che inserisci.</li>
+  <li><b>Si salvano da soli</b> a ogni modifica: il pallino «salvato» in alto lo conferma. Non c'è un pulsante Salva.</li>
+  <li><b>Ogni dispositivo e ogni browser ha il suo bilancio</b>: telefono e computer non si sincronizzano tra loro.</li>
+  <li><b>Si perdono</b> se cancelli i dati del sito o la cronologia del browser, se disinstalli l'app o il browser, o se cambi telefono senza backup.</li>
+  <li><b>Backup:</b> in <b>Impostazioni → Genera backup → Scarica file .json</b> ottieni un file con tutto il bilancio. Con <b>Ripristina</b> lo ricarichi, anche su un altro dispositivo. Fallo ogni tanto, e sempre prima di cambiare telefono.</li>
+  <li><b>Unica eccezione:</b> se colleghi il bot Telegram, i messaggi passano dai server di Telegram. Il token del bot resta comunque salvato solo nel browser.</li>
+  <li>Il <b>tema e i colori</b> sono una preferenza del singolo dispositivo e non entrano nel backup.</li>
+</ul>
         </div>
         <figure><img src="help/01-dashboard.jpg" alt="La dashboard con i dati di esempio" loading="lazy" onerror="this.closest('figure').hidden=true"><figcaption>La dashboard con i dati di esempio</figcaption></figure>
       </div>
@@ -1250,8 +1277,7 @@ try{
         <div class="help-text">
           <h2>10. Usarla sul telefono</h2>
           <ul>
-  <li><b>iPhone:</b> apri il link in Safari, tocca Condividi ⬆ e <b>Aggiungi alla schermata Home</b>. Così i dati non vengono cancellati da Safari dopo 7 giorni.</li>
-  <li><b>Android:</b> premi <b>⤓ Installa</b> in alto, oppure menu ⋮ → Installa app.</li>
+  <li>Per mettere l'icona sulla schermata Home di iPhone o Android segui i passaggi in <b>1. Primi passi</b> (<button class="link-btn" data-help="primi-passi" style="padding:0;">vai</button>).</li>
   <li>In basso trovi Home, Movimenti, <b>+</b>, Abbonamenti e <b>Altro</b> con tutte le altre sezioni.</li>
 </ul>
         </div>
@@ -1626,7 +1652,7 @@ function demoData(){
   const d = blank();
   d.demo = true;
   d.currency = 'EUR';
-  d.persons = [{id:uid('p'),name:'Pietro'},{id:uid('p'),name:'Greta'}];
+  d.persons = [{id:uid('p'),name:'Anna'},{id:uid('p'),name:'Marco'}];
   d.accounts = [
     {id:uid('a'),name:'Conto Fineco',type:'corrente',init:3200,color:'#4F98A3'},
     {id:uid('a'),name:'Libretto risparmio',type:'risparmio',init:8500,color:'#7BAE7E'},
@@ -1673,13 +1699,13 @@ function demoData(){
     d.movements.push({
       id:uid('m'), type:'income', desc:'Stipendio ' + MESI[parseInt(mk.split('-')[1],10)-1],
       amount: 2180, date: mk + '-' + String(Math.min(27, maxDay[mk])).padStart(2,'0'),
-      catId: byName('Stipendio'), account: accN[0], person:'Pietro'
+      catId: byName('Stipendio'), account: accN[0], person:'Anna'
     });
     if(mi < 2 || maxDay[mk] >= 15){
       d.movements.push({
         id:uid('m'), type:'income', desc:'Stipendio part-time',
         amount: 1140, date: mk + '-' + String(Math.min(15, maxDay[mk])).padStart(2,'0'),
-        catId: byName('Stipendio'), account: accN[0], person:'Greta'
+        catId: byName('Stipendio'), account: accN[0], person:'Marco'
       });
     }
     spese.forEach((sp, si)=>{
@@ -1692,19 +1718,19 @@ function demoData(){
         date: mk + '-' + String(day).padStart(2,'0'),
         catId: byName(sp[1]),
         account: accN[si % 3],
-        person: si % 3 === 1 ? 'Greta' : 'Pietro'
+        person: si % 3 === 1 ? 'Marco' : 'Anna'
       });
     });
   });
   d.movements.push({
     id:uid('m'), type:'transfer', desc:'Accantonamento mensile', amount:400,
     date: curMonthKey() + '-' + String(Math.min(3, maxDay[curMonthKey()])).padStart(2,'0'),
-    from: accN[0], to: accN[1], person:'Pietro'
+    from: accN[0], to: accN[1], person:'Anna'
   });
 
   d.recurring = [
-    {id:uid('r'),name:'Mutuo casa',type:'expense',amount:640,day:5,catId:byName('Casa & Bollette'),account:accN[0],person:'Pietro',start:shiftMonth(curMonthKey(),-2)+'-01',end:'',active:true,lastGen:''},
-    {id:uid('r'),name:'Assicurazione auto',type:'expense',amount:47.50,day:12,catId:byName('Trasporti'),account:accN[0],person:'Pietro',start:shiftMonth(curMonthKey(),-2)+'-01',end:'',active:true,lastGen:''}
+    {id:uid('r'),name:'Mutuo casa',type:'expense',amount:640,day:5,catId:byName('Casa & Bollette'),account:accN[0],person:'Anna',start:shiftMonth(curMonthKey(),-2)+'-01',end:'',active:true,lastGen:''},
+    {id:uid('r'),name:'Assicurazione auto',type:'expense',amount:47.50,day:12,catId:byName('Trasporti'),account:accN[0],person:'Anna',start:shiftMonth(curMonthKey(),-2)+'-01',end:'',active:true,lastGen:''}
   ];
   const inDays = n => { const x = new Date(); x.setDate(x.getDate()+n); return iso(x); };
   d.subscriptions = [

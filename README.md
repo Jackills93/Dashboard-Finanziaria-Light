@@ -4,7 +4,7 @@ App di gestione finanze personali in un **unico file HTML**, senza backend: dash
 
 **➡️ Usala qui: https://jackills93.github.io/Dashboard-Finanziaria-Light/**
 
-Versione "leggera" e standalone di [Personal-Finance](https://github.com/Jackills93/Personal-Finance): stesso modello di dati e stesso spirito, ma pensata per essere aperta, installata sul telefono o mandata a qualcuno senza dover configurare nulla.
+È gratuita e pensata per essere aperta, installata sul telefono o mandata a qualcuno senza dover configurare nulla.
 
 ---
 
@@ -79,7 +79,7 @@ Se hai meno di 12 mesi di dati, il benchmark usa la **media mensile × 12**. Nel
 
 ## Help e tutorial
 
-La scheda **Help** (su telefono: **Altro → Help e tutorial**) spiega l'app in 10 argomenti, ognuno con i passaggi e uno screenshot: primi passi, registrare un movimento, cercare e filtrare, importare un estratto conto, budget e ricorrenti, pianificazione, abbonamenti, conti e carte di credito, backup/tema/Telegram, uso sul telefono.
+La scheda **Help** (su telefono: **Altro → Help e tutorial**) spiega l'app in 10 argomenti, ognuno con i passaggi e uno screenshot: primi passi (con l'installazione sulla schermata Home di iPhone e Android e come vengono salvati i dati), registrare un movimento, cercare e filtrare, importare un estratto conto, budget e ricorrenti, pianificazione, abbonamenti, conti e carte di credito, backup/tema/Telegram, uso sul telefono.
 
 Le immagini stanno nella cartella `help/` accanto a `index.html`. Se apri il solo file HTML senza la cartella, il tutorial resta leggibile e le immagini vengono semplicemente omesse.
 
@@ -123,7 +123,7 @@ Il bot permette di registrare un movimento scrivendo un messaggio, es. `25,50 Sp
 
 ### 2. Se il bot ha già un webhook attivo, disattivalo
 
-Se hai già usato questo bot con un backend (come il progetto Personal-Finance completo), Telegram gli sta ancora inviando i messaggi via webhook — e finché è attivo, il browser non può leggerli.
+Se hai già usato questo bot con un altro servizio o un backend, Telegram gli sta ancora inviando i messaggi via webhook — e finché è attivo, il browser non può leggerli.
 
 1. Nella dashboard, vai su **Impostazioni** → pannello **Bot Telegram**
 2. Incolla il token nel campo **Token del bot**
@@ -165,7 +165,7 @@ Come la lettura dei messaggi, anche l'invio parte **solo quando la dashboard è 
 
 Il token dà il controllo completo del bot. Resta salvato solo nel tuo browser, ma **chiunque apra questa pagina sul tuo dispositivo lo può leggere** — non inserirlo mai in una copia della dashboard che condividi con altri. Se sospetti che sia stato esposto, revocalo su BotFather con `/revoke`.
 
-### Perché non un webhook come nel progetto completo
+### Perché non un webhook
 
 Un webhook richiede un server pubblico che riceva le chiamate di Telegram in tempo reale — qui non c'è, per design: questa versione è pensata per girare da un file statico, senza infrastruttura da mantenere. Il compromesso è che i messaggi si leggono solo quando apri la pagina (o quando la tieni aperta con la sincronizzazione automatica attiva), non nell'istante in cui li scrivi. I messaggi restano in coda sui server di Telegram per ~24 ore, quindi basta riaprire la dashboard entro quella finestra per non perderne nessuno.
 
