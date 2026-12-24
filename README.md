@@ -79,7 +79,7 @@ Se hai meno di 12 mesi di dati, il benchmark usa la **media mensile × 12**. Nel
 
 ## Help e tutorial
 
-La scheda **Help** (su telefono: **Altro → Help e tutorial**) spiega l'app in 10 argomenti, ognuno con i passaggi e uno screenshot: primi passi, registrare un movimento, cercare e filtrare, importare un estratto conto, budget e ricorrenti, pianificazione, abbonamenti, conti e carte di credito, backup/tema/Telegram, uso sul telefono.
+La scheda **Help** (su telefono: **Altro → Help e tutorial**) spiega l'app in 10 argomenti, ognuno con i passaggi e uno screenshot: primi passi (con l'installazione sulla schermata Home di iPhone e Android e come vengono salvati i dati), registrare un movimento, cercare e filtrare, importare un estratto conto, budget e ricorrenti, pianificazione, abbonamenti, conti e carte di credito, backup/tema/Telegram, uso sul telefono.
 
 Le immagini stanno nella cartella `help/` accanto a `index.html`. Se apri il solo file HTML senza la cartella, il tutorial resta leggibile e le immagini vengono semplicemente omesse.
 
