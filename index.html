@@ -13,9 +13,9 @@
 <style>
 /* ============================================================
    BILANCIO DOMESTICO — foglio di stile unico
-   Mondo visivo: charcoal caldo + teal desaturato (ereditato dal
-   progetto Personal-Finance). Tema singolo deliberato: ogni
-   colore e il fondo sono dipinti esplicitamente.
+   Mondo visivo: charcoal caldo + teal desaturato. Tema di base
+   unico (personalizzabile dalle Impostazioni): ogni colore e il
+   fondo sono dipinti esplicitamente.
    ============================================================ */
 :root{
   --ground:#171614; --panel:#1E1C19; --raised:#262320; --line:#33302B; --line-soft:#2A2723;
@@ -399,7 +399,6 @@ svg.chart{width:100%; height:100%; display:block; overflow:visible;}
 
 /* ============================================================
    RESTYLING — dashboard, movimenti, navigazione mobile
-   (stesse scelte di layout del progetto Personal-Finance)
    ============================================================ */
 .btn-icon{display:inline-flex; align-items:center; gap:6px;}
 .link-btn{background:none; border:0; color:var(--accent); font:inherit; font-size:13px; font-weight:500; cursor:pointer; padding:4px 0; white-space:nowrap;}
@@ -680,7 +679,7 @@ try{
 
   <header class="top">
     <div class="brand">
-      <div class="eyebrow">Bilancio famigliare</div>
+      <div class="eyebrow">Bilancio familiare</div>
       <h1>Bilancio Domestico</h1>
       <div class="sub">Dati salvati solo in questo browser · nessun server</div>
     </div>
@@ -1044,7 +1043,7 @@ try{
       <div class="panel">
         <h2>Persone <small>per dividere le spese in una coppia o in famiglia</small></h2>
         <div class="row" style="margin-bottom:12px;">
-          <div class="f" style="flex:0 0 220px;"><label>Nome</label><input type="text" id="pName" placeholder="Es. Pietro"></div>
+          <div class="f" style="flex:0 0 220px;"><label>Nome</label><input type="text" id="pName" placeholder="Es. Anna"></div>
           <button class="b pri" id="btnAddPerson">Aggiungi</button>
         </div>
         <div class="row" id="personList" style="gap:8px;"></div>
@@ -1626,7 +1625,7 @@ function demoData(){
   const d = blank();
   d.demo = true;
   d.currency = 'EUR';
-  d.persons = [{id:uid('p'),name:'Pietro'},{id:uid('p'),name:'Greta'}];
+  d.persons = [{id:uid('p'),name:'Anna'},{id:uid('p'),name:'Marco'}];
   d.accounts = [
     {id:uid('a'),name:'Conto Fineco',type:'corrente',init:3200,color:'#4F98A3'},
     {id:uid('a'),name:'Libretto risparmio',type:'risparmio',init:8500,color:'#7BAE7E'},
@@ -1673,13 +1672,13 @@ function demoData(){
     d.movements.push({
       id:uid('m'), type:'income', desc:'Stipendio ' + MESI[parseInt(mk.split('-')[1],10)-1],
       amount: 2180, date: mk + '-' + String(Math.min(27, maxDay[mk])).padStart(2,'0'),
-      catId: byName('Stipendio'), account: accN[0], person:'Pietro'
+      catId: byName('Stipendio'), account: accN[0], person:'Anna'
     });
     if(mi < 2 || maxDay[mk] >= 15){
       d.movements.push({
         id:uid('m'), type:'income', desc:'Stipendio part-time',
         amount: 1140, date: mk + '-' + String(Math.min(15, maxDay[mk])).padStart(2,'0'),
-        catId: byName('Stipendio'), account: accN[0], person:'Greta'
+        catId: byName('Stipendio'), account: accN[0], person:'Marco'
       });
     }
     spese.forEach((sp, si)=>{
@@ -1692,19 +1691,19 @@ function demoData(){
         date: mk + '-' + String(day).padStart(2,'0'),
         catId: byName(sp[1]),
         account: accN[si % 3],
-        person: si % 3 === 1 ? 'Greta' : 'Pietro'
+        person: si % 3 === 1 ? 'Marco' : 'Anna'
       });
     });
   });
   d.movements.push({
     id:uid('m'), type:'transfer', desc:'Accantonamento mensile', amount:400,
     date: curMonthKey() + '-' + String(Math.min(3, maxDay[curMonthKey()])).padStart(2,'0'),
-    from: accN[0], to: accN[1], person:'Pietro'
+    from: accN[0], to: accN[1], person:'Anna'
   });
 
   d.recurring = [
-    {id:uid('r'),name:'Mutuo casa',type:'expense',amount:640,day:5,catId:byName('Casa & Bollette'),account:accN[0],person:'Pietro',start:shiftMonth(curMonthKey(),-2)+'-01',end:'',active:true,lastGen:''},
-    {id:uid('r'),name:'Assicurazione auto',type:'expense',amount:47.50,day:12,catId:byName('Trasporti'),account:accN[0],person:'Pietro',start:shiftMonth(curMonthKey(),-2)+'-01',end:'',active:true,lastGen:''}
+    {id:uid('r'),name:'Mutuo casa',type:'expense',amount:640,day:5,catId:byName('Casa & Bollette'),account:accN[0],person:'Anna',start:shiftMonth(curMonthKey(),-2)+'-01',end:'',active:true,lastGen:''},
+    {id:uid('r'),name:'Assicurazione auto',type:'expense',amount:47.50,day:12,catId:byName('Trasporti'),account:accN[0],person:'Anna',start:shiftMonth(curMonthKey(),-2)+'-01',end:'',active:true,lastGen:''}
   ];
   const inDays = n => { const x = new Date(); x.setDate(x.getDate()+n); return iso(x); };
   d.subscriptions = [
