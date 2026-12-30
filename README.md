@@ -39,6 +39,7 @@ App di gestione finanze personali in un **unico file HTML**, senza backend: dash
 - **Import CSV** — riconosce da solo separatore, formato data, colonna importi (anche il formato a due colonne Uscite/Entrate degli estratti italiani) e propone una categoria per ogni riga
 - **Bot Telegram** — registra spese scrivendo un messaggio al bot (vedi sotto)
 - **PWA installabile** — icona sulla schermata Home, funziona offline dopo la prima visita
+- **Verifica aggiornamenti** — da Impostazioni controlla se è pubblicata una versione più recente e aggiorna l'app, senza toccare i dati
 - **Help** — tutorial passo per passo con screenshot, dentro l'app (scheda **Help**, su telefono in **Altro**)
 
 ---
@@ -184,6 +185,12 @@ help/        — screenshot del tutorial (facoltativi: senza, l'app funziona lo 
 Vanno tenuti nella stessa cartella su qualunque hosting statico (GitHub Pages, come qui, oppure Vercel, Netlify, ecc.). In locale basta scaricarli e aprire `index.html` col browser: funziona anche senza server, con l'unica differenza che il service worker non si registra da `file://` (nessun errore, solo niente cache offline).
 
 Gli screenshot in `help/` si rigenerano con i dati di esempio (finestra 1200 px per il desktop, 390 px per il telefono): se cambi l'aspetto di una schermata, aggiorna anche la sua immagine.
+
+### Pubblicare una versione nuova
+
+Aumenta il numero in `<meta name="app-version" content="…">`, all'inizio di `index.html` (formato `anno.mese.giorno`, con `.1`, `.2`… se ne pubblichi più di una nello stesso giorno). È l'unico punto da cambiare: **Verifica aggiornamenti** confronta quel numero con quello pubblicato, e `sw.js` lo usa per rinnovare la cache offline. Se non lo aumenti, il pulsante risponde che la versione è già la più recente.
+
+Chi usa il file scaricato (`file://`) riceve invece il file nuovo da scaricare, perché una pagina locale non può sostituire sé stessa.
 
 ## Limiti da conoscere
 
