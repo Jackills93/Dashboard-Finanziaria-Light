@@ -1547,7 +1547,8 @@ function save(){
 function $(s, r){ return (r||document).querySelector(s); }
 function $$(s, r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); }
 function uid(p){ return p + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
-function esc(s){ const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+// Neutralizza anche le virgolette: il risultato finisce pure dentro attributi (title="…", value="…")
+function esc(s){ const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML.replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 function num(v){ const n = parseFloat(v); return isNaN(n) ? 0 : n; }
 
 const LOCALES = { EUR:'it-IT', USD:'en-US', GBP:'en-GB', CHF:'de-CH' };
@@ -3556,11 +3557,27 @@ $('#fileJson').addEventListener('change', function(){
   rd.onload = ev=>{ $('#backupArea').value = ev.target.result; toast('File caricato: premi «Ripristina».'); };
   rd.readAsText(f, 'UTF-8');
 });
+// Un backup può arrivare da altri. I testi liberi passano sempre da esc(); id, date, colori
+// e importi finiscono invece direttamente nella pagina, quindi qui perdono i caratteri HTML.
+const BACKUP_TEXT = ['name','desc','account','person','from','to','billAcc','ticker','tgAcc','tgLog'];
+function cleanBackup(v, k){
+  if(typeof v === 'string'){
+    if(k === 'color') return /^#[0-9a-f]{3,8}$/i.test(v) ? v : '#6E665D';
+    return BACKUP_TEXT.indexOf(k) >= 0 ? v : v.replace(/[<>"'&]/g, '');
+  }
+  if(Array.isArray(v)) return v.map(x=>cleanBackup(x, k));
+  if(v && typeof v === 'object'){
+    const out = {};
+    Object.keys(v).forEach(x=>{ out[x.replace(/[<>"'&]/g, '')] = cleanBackup(v[x], x); });
+    return out;
+  }
+  return v;
+}
 $('#btnRestore').addEventListener('click', async ()=>{
   const txt = $('#backupArea').value.trim();
   if(!txt){ toast('Incolla un backup nel riquadro.', true); return; }
   let p;
-  try{ p = JSON.parse(txt); }
+  try{ p = cleanBackup(JSON.parse(txt)); }
   catch(e){ toast('Questo testo non è un backup valido (JSON non leggibile).', true); return; }
   if(!p || !Array.isArray(p.movements)){ toast('Backup incompleto: manca l’elenco dei movimenti.', true); return; }
   const merge = $('#optMerge').checked;
