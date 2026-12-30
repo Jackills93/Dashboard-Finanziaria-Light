@@ -1,7 +1,7 @@
 <meta charset="UTF-8">
 <title>Bilancio Domestico</title>
 <!-- versione pubblicata: aumentala a ogni rilascio, è l'unico punto da cambiare (vedi README) -->
-<meta name="app-version" content="2026.12.30">
+<meta name="app-version" content="2026.12.30.1">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#171614">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1031,8 +1031,12 @@ try{
           <div class="f" style="flex:0 0 150px;"><label>Categoria</label><select id="rCat"></select></div>
           <div class="f" style="flex:0 0 140px;"><label>Conto</label><select id="rAcc"></select></div>
           <div class="f" style="flex:0 0 140px;"><label>Dal</label><input type="date" id="rStart"></div>
+          <div class="f" style="flex:0 0 140px;"><label>Al (facoltativo)</label><input type="date" id="rEnd"></div>
+          <div class="f" style="flex:0 0 140px;"><label>Persona</label><select id="rPerson"></select></div>
           <button class="b pri" id="btnAddRec">Aggiungi</button>
+          <button class="b ghost" id="btnCancelRec" hidden>Annulla</button>
         </div>
+        <div class="note" id="recEditNote" style="margin-bottom:14px;" hidden>Stai modificando <b id="recEditName"></b>. Le modifiche valgono per i prossimi movimenti: quelli già registrati restano come sono.</div>
         <div class="tbl-wrap">
           <table class="resp">
             <thead><tr><th>Nome</th><th>Cadenza</th><th>Categoria</th><th>Conto</th><th style="text-align:right;">Importo</th><th>Stato</th><th></th></tr></thead>
@@ -1352,7 +1356,7 @@ try{
           <h2>5. Budget e spese ricorrenti</h2>
           <ul>
   <li>Ogni categoria di uscita può avere un <b>limite mensile</b>: in dashboard vedi quanto ne hai usato e quali categorie lo superano.</li>
-  <li>Le <b>ricorrenti</b> (mutuo, stipendio, affitto…) si registrano da sole ogni mese nel giorno scelto. Con ⏸ le sospendi.</li>
+  <li>Le <b>ricorrenti</b> (mutuo, stipendio, affitto…) si registrano da sole ogni mese nel giorno scelto. Con ✎ le modifichi (i movimenti già registrati non cambiano), con ⏸ le sospendi.</li>
 </ul>
         </div>
         <figure><img src="help/05-budget.jpg" alt="Categorie con limiti mensili e spese ricorrenti" loading="lazy" onerror="this.closest('figure').hidden=true"><figcaption>Categorie con limiti mensili e spese ricorrenti</figcaption></figure>
@@ -2392,7 +2396,8 @@ function renderBudget(){
       '<td data-label="Conto" class="muted">'+esc(r.account||'—')+'</td>' +
       '<td data-label="Importo" class="num '+(r.type==='income'?'pos':'neg')+'">'+(r.type==='income'?'+':'−')+' '+esc(fmt(num(r.amount)))+'</td>' +
       '<td data-label="Stato"><span class="chip '+(r.active?'on':'')+'">'+(r.active?'attiva':'sospesa')+'</span> <span class="muted" style="font-size:11.5px;">'+gen+' generati</span></td>' +
-      '<td class="act no-print"><button class="mini" data-rectog="'+r.id+'" title="Attiva o sospendi">⏸</button>' +
+      '<td class="act no-print"><button class="mini" data-recedit="'+r.id+'" title="Modifica" aria-label="Modifica">✎</button>' +
+      '<button class="mini" data-rectog="'+r.id+'" title="Attiva o sospendi">⏸</button>' +
       '<button class="mini del" data-recdel="'+r.id+'" title="Elimina">✕</button></td></tr>';
   }).join('') : '<tr><td colspan="7" class="empty">Nessuna ricorrenza. Mutuo, abbonamenti e stipendio si registrano da soli.</td></tr>';
 }
@@ -2803,6 +2808,7 @@ function fillSelects(){
   set('#qPerson', '<option value="">Tutte</option>' + perOpts, true);
   set('#rCat', '<option value="">— nessuna —</option>' + catOpts(''), true);
   set('#rAcc', '<option value="">— nessuno —</option>' + accOpts, true);
+  set('#rPerson', '<option value="">— nessuna —</option>' + perOpts, true);
   set('#sCat', '<option value="">— nessuna —</option>' + catOpts('expense'), true);
   set('#sAcc', '<option value="">— nessuno —</option>' + accOpts, true);
   set('#aBillAcc', '<option value="">— nessuno —</option>' + bankOpts, true);
@@ -3148,24 +3154,52 @@ $('#catBody').addEventListener('click', async e=>{
     save(); renderAll(); toast('Categoria eliminata.');
   }
 });
+let editRec = null;
+function resetRecForm(){
+  editRec = null;
+  ['#rName','#rAmount','#rEnd','#rCat','#rAcc','#rPerson'].forEach(x=>{ $(x).value = ''; });
+  $('#rType').value = 'expense'; $('#rDay').value = '1';
+  $('#rStart').value = curMonthKey() + '-01';
+  $('#btnAddRec').textContent = 'Aggiungi';
+  $('#btnCancelRec').hidden = $('#recEditNote').hidden = true;
+}
+$('#btnCancelRec').addEventListener('click', resetRecForm);
 $('#btnAddRec').addEventListener('click', ()=>{
   const name = $('#rName').value.trim();
   const amount = num($('#rAmount').value);
   const day = Math.max(1, Math.min(31, parseInt($('#rDay').value,10) || 1));
+  const start = $('#rStart').value || (curMonthKey() + '-01'), end = $('#rEnd').value;
   if(!name){ toast('Dai un nome alla ricorrenza.', true); return; }
   if(amount <= 0){ toast('L’importo deve essere maggiore di zero.', true); return; }
-  S.recurring.push({
-    id:uid('r'), name:name, type:$('#rType').value, amount:amount, day:day,
-    catId:$('#rCat').value, account:$('#rAcc').value, person:'',
-    start: $('#rStart').value || (curMonthKey() + '-01'), end:'', active:true, lastGen:''
-  });
-  $('#rName').value = ''; $('#rAmount').value = '';
+  if(end && end < start){ toast('La data «Al» viene prima di «Dal».', true); return; }
+  const fields = {
+    name:name, type:$('#rType').value, amount:amount, day:day,
+    catId:$('#rCat').value, account:$('#rAcc').value, person:$('#rPerson').value, start:start, end:end
+  };
+  const old = editRec && S.recurring.find(x=>x.id===editRec), wasEdit = !!editRec;
+  if(wasEdit && !old){ resetRecForm(); toast('Questa ricorrenza non c’è più.', true); return; }
+  if(old) Object.assign(old, fields);
+  else S.recurring.push(Object.assign({id:uid('r'), active:true, lastGen:''}, fields));
+  if(old) resetRecForm();
+  else{ $('#rName').value = ''; $('#rAmount').value = ''; $('#rEnd').value = ''; }
   const made = runRecurring();
   markReal(); save(); renderAll();
-  toast('Ricorrenza aggiunta' + (made ? ' · ' + made + ' movimenti generati' : '') + '.');
+  toast((old ? 'Ricorrenza aggiornata' : 'Ricorrenza aggiunta') + (made ? ' · ' + made + (made===1 ? ' movimento generato' : ' movimenti generati') : '') + '.');
 });
 $('#recBody').addEventListener('click', async e=>{
-  const tog = e.target.closest('[data-rectog]'), del = e.target.closest('[data-recdel]');
+  const tog = e.target.closest('[data-rectog]'), del = e.target.closest('[data-recdel]'), ed = e.target.closest('[data-recedit]');
+  if(ed){
+    const r = S.recurring.find(x=>x.id===ed.dataset.recedit); if(!r) return;
+    editRec = r.id;
+    $('#rName').value = r.name; $('#rType').value = r.type; $('#rAmount').value = num(r.amount); $('#rDay').value = r.day || 1;
+    // un conto, una categoria o una persona eliminati nel frattempo tornano a «nessuno»
+    [['#rCat',r.catId],['#rAcc',r.account],['#rPerson',r.person]].forEach(x=>{ $(x[0]).value = x[1] || ''; if($(x[0]).selectedIndex < 0) $(x[0]).value = ''; });
+    $('#rStart').value = r.start || ''; $('#rEnd').value = r.end || '';
+    $('#recEditName').textContent = r.name;
+    $('#btnAddRec').textContent = 'Salva modifiche';
+    $('#btnCancelRec').hidden = $('#recEditNote').hidden = false;
+    $('#rName').scrollIntoView({behavior:'smooth', block:'center'});
+  }
   if(tog){
     const r = S.recurring.find(x=>x.id===tog.dataset.rectog); if(!r) return;
     r.active = !r.active;
@@ -3177,6 +3211,7 @@ $('#recBody').addEventListener('click', async e=>{
     const gen = S.movements.filter(m=>m.recId===r.id).length;
     if(!await confirmIt('Elimino «' + r.name + '»?' + (gen ? '\nI ' + gen + ' movimenti già generati restano nel registro.' : ''))) return;
     S.recurring = S.recurring.filter(x=>x.id!==r.id);
+    if(editRec === r.id) resetRecForm();
     save(); renderAll(); toast('Ricorrenza eliminata.');
   }
 });
