@@ -29,7 +29,7 @@ App di gestione finanze personali in un **unico file HTML**, senza backend: dash
 - **Movimenti** — lista raggruppata per mese (e per giorno su mobile) con totali, ricerca, filtri a scomparsa, export CSV; inserimento e modifica in un pannello laterale
 - **Navigazione mobile** — barra in basso (Home, Movimenti, +, Abbonamenti, Altro) con il pulsante "+" sempre a portata di pollice
 - **Budget** — categorie con limite mensile e colore modificabile, spese e entrate ricorrenti generate da sole ogni mese e modificabili in ogni momento
-- **Pianificazione** — spese ed entrate previste per l'anno, categoria per categoria, confrontate con quelle reali (benchmark) e, durante l'anno, con l'andamento effettivo (vedi sotto)
+- **Pianificazione** — spese ed entrate previste per l'anno, categoria per categoria, confrontate con quelle reali (benchmark) e, durante l'anno, con l'andamento effettivo; gli investimenti come il PAC sono separati dalle spese, con in evidenza quanto resta dopo averli versati (vedi sotto)
 - **Abbonamenti** — periodicità mensile o annuale, rinnovo automatico alla scadenza (con uscita registrata tra i movimenti) finché non li elimini, costo mensile/annuo complessivo e promemoria Telegram 3 giorni prima del rinnovo
 - **Conti** — saldo calcolato da saldo iniziale + movimenti, multi-conto modificabili (nome, descrizione, categoria, colore, costo di gestione), gruppi e filtri per categoria, giroconti
 - **Gestione conti** — giacenza media dell'anno per conto, avviso oltre 5.000 € con suggerimento del giroconto, costo annuo dei conti
@@ -70,7 +70,7 @@ La scheda **Pianificazione** serve a decidere quanto spendere l'anno prossimo pa
 1. Scegli l'**anno da pianificare** (di default il prossimo) e il **benchmark**: gli ultimi 12 mesi conclusi oppure un anno intero di movimenti reali.
 2. **Proponi dal benchmark** riempie il piano: per ogni categoria la spesa reale annua più un **ritocco %** (per esempio l'inflazione prevista).
 3. Correggi le singole categorie nella colonna **Previsto / anno**. Per ognuna vedi il mensile, lo scostamento dal benchmark in euro e percentuale, e i totali.
-4. I riquadri in alto riassumono uscite pianificate, uscite del benchmark, entrate pianificate e **risparmio previsto** con il tasso di risparmio.
+4. I riquadri in alto riassumono uscite pianificate, uscite del benchmark, investimenti ed entrate pianificate. In evidenza c'è il **risparmio previsto** oppure, se pianifichi investimenti, quanto **resta dopo il PAC**: in rosso se il piano non basta a coprirli. Le categorie si segnano come **Investimento** in Budget e non contano tra le spese.
 5. Il grafico **Uscite mese per mese** mette a confronto, mese per mese, il benchmark e il piano.
 
 Quando l'anno pianificato arriva compare la colonna **Reale**: una barra mostra quanto hai già speso rispetto al piano, con una tacca che indica dove dovresti essere a quella data. La barra diventa gialla se vai più veloce del previsto e rossa se superi il piano.
