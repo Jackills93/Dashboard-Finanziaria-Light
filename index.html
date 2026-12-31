@@ -150,6 +150,11 @@ button{font-family:inherit;}
 .chip.on{background:var(--accent-dim); border-color:var(--accent); color:var(--ink);}
 .chip.cl{cursor:pointer;}
 .swatch{width:9px; height:9px; border-radius:2px; display:inline-block; flex:none;}
+/* categoria segnata come investimento */
+.inv-check{display:inline-flex; align-items:center; gap:6px; margin:0; font-size:12.5px; letter-spacing:0; text-transform:none; color:var(--dim); cursor:pointer; white-space:nowrap;}
+.row>.inv-check{min-height:38px;}
+.inv-check input{width:auto; margin:0;}
+@media (max-width:1100px) and (min-width:761px){ .plan-kpis{grid-template-columns:repeat(3,1fr);} .plan-kpis .kpi.lead{grid-column:span 2;} }
 /* conti: filtro per categoria, gruppi, gestione */
 .acc-filter{display:flex; flex-wrap:wrap; gap:7px; align-items:center; margin-bottom:12px;}
 .acc-filter:empty{display:none;}
@@ -761,6 +766,8 @@ svg.chart{width:100%; height:100%; display:block; overflow:visible;}
   .kpi{padding:18px 18px 16px;}
   .kpi.lead::before{display:none;}
   .kpi.lead{background:linear-gradient(135deg, color-mix(in srgb, var(--accent) 22%, transparent), color-mix(in srgb, var(--accent) 7%, transparent)), color-mix(in srgb, var(--panel) 86%, transparent); border-color:color-mix(in srgb, var(--accent) 42%, transparent);}
+  .kpi.lead.neg{background:linear-gradient(135deg, color-mix(in srgb, var(--bad) 24%, transparent), color-mix(in srgb, var(--bad) 8%, transparent)), color-mix(in srgb, var(--panel) 86%, transparent); border-color:color-mix(in srgb, var(--bad) 50%, transparent);}
+  .kpi.lead.neg .k-val.neg{color:color-mix(in srgb, var(--bad) 65%, var(--ink));}
   .kpi.lead .k-lab{color:color-mix(in srgb, var(--ink) 78%, transparent);}
   .kpi.lead .k-sub.pos{color:color-mix(in srgb, var(--good) 55%, var(--ink));}
   .kpi.lead .k-sub.neg{color:color-mix(in srgb, var(--bad) 55%, var(--ink));}
@@ -1044,6 +1051,7 @@ try{
           </div>
           <div class="f" style="flex:0 0 132px;"><label>Limite / mese</label><input type="number" id="cLimit" step="0.01" min="0" placeholder="—"></div>
           <div class="f" style="flex:0 0 76px;"><label>Colore</label><input type="color" id="cColor" value="#4F98A3" style="padding:3px; height:35px;"></div>
+          <label class="inv-check" id="cInvWrap" title="Es. PAC: nella pianificazione va in Investimenti e non conta tra le spese"><input type="checkbox" id="cInv"> Investimento</label>
           <button class="b pri" id="btnAddCat">Aggiungi</button>
         </div>
         <div class="tbl-wrap">
@@ -1097,11 +1105,12 @@ try{
         <p class="muted" id="plBaseInfo" style="margin:12px 0 0;"></p>
       </div>
 
-      <div class="kpi-strip k4">
-        <div class="kpi lead"><div class="k-lab">Uscite pianificate</div><div class="k-val mono" id="plOut">—</div><div class="k-sub" id="plOutSub">—</div></div>
+      <div class="kpi-strip plan-kpis">
+        <div class="kpi"><div class="k-lab">Uscite pianificate</div><div class="k-val mono" id="plOut">—</div><div class="k-sub" id="plOutSub">—</div></div>
         <div class="kpi"><div class="k-lab">Uscite benchmark</div><div class="k-val mono" id="plBaseOut">—</div><div class="k-sub" id="plBaseOutSub">—</div></div>
+        <div class="kpi"><div class="k-lab">Investimenti pianificati</div><div class="k-val mono" id="plInv" style="color:var(--info);">—</div><div class="k-sub" id="plInvSub">—</div></div>
         <div class="kpi"><div class="k-lab">Entrate pianificate</div><div class="k-val mono pos" id="plIn">—</div><div class="k-sub" id="plInSub">—</div></div>
-        <div class="kpi"><div class="k-lab">Risparmio previsto</div><div class="k-val mono" id="plNet">—</div><div class="k-sub" id="plNetSub">—</div></div>
+        <div class="kpi lead" id="plNetCard"><div class="k-lab" id="plNetLab">Risparmio previsto</div><div class="k-val mono" id="plNet">—</div><div class="k-sub" id="plNetSub">—</div></div>
       </div>
 
       <div class="panel">
@@ -1123,6 +1132,16 @@ try{
       </div>
 
       <div class="panel">
+        <h2>Investimenti <small>es. PAC: uscite pianificate che non sono spese. Le categorie si segnano come investimento in Budget</small></h2>
+        <div class="tbl-wrap">
+          <table class="resp plan-tbl">
+            <thead id="plHeadInv"></thead>
+            <tbody id="plBodyInv"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
         <h2>Entrate per categoria <small>servono a stimare il risparmio dell'anno</small></h2>
         <div class="tbl-wrap">
           <table class="resp plan-tbl">
@@ -1134,6 +1153,7 @@ try{
 
       <div class="note">
         <p><b>Come funziona.</b> Il benchmark sono le spese realmente registrate nel periodo scelto, riportate a 12 mesi: se hai solo 4 mesi di dati, la media mensile viene moltiplicata per 12. «Proponi dal benchmark» riempie il piano con quei valori più il ritocco percentuale (per esempio l'inflazione), poi correggi categoria per categoria.</p>
+        <p>Le categorie segnate come <b>investimento</b> (es. PAC) hanno un blocco a parte: non sono spese, ma vanno coperte. Per questo in evidenza trovi quanto <b>resta</b> dopo spese e investimenti.</p>
         <p>Quando l'anno pianificato arriva, compare la colonna <b>Reale</b> con quanto hai speso finora e una barra che confronta l'andamento con il piano.</p>
       </div>
     </div>
@@ -1426,6 +1446,7 @@ try{
   <li>In <b>Pianificazione</b> scegli l'anno da pianificare e il <b>benchmark</b>: gli ultimi 12 mesi o un anno intero di spese reali.</li>
   <li>Premi <b>Proponi dal benchmark</b>: ogni categoria riceve la spesa reale annua più il <b>ritocco %</b> (per esempio l'inflazione).</li>
   <li>Correggi le singole categorie nella colonna <b>Previsto / anno</b>: scostamento, mensile e risparmio previsto si aggiornano subito.</li>
+  <li>Se hai un <b>PAC</b>, segna la sua categoria come <b>Investimento</b> in Budget: non conta tra le spese e vedi in evidenza quanto resta dopo averlo versato.</li>
   <li>Quando l'anno arriva compare la colonna <b>Reale</b>: la barra mostra quanto hai speso, la tacca dove dovresti essere oggi.</li>
 </ol>
 <p>Se hai pochi mesi di dati il benchmark usa la media mensile × 12. Nel grafico, le barre chiare sono i mesi stimati.</p>
@@ -1523,6 +1544,7 @@ try{
               <li><b>Conti modificabili:</b> con la matita cambi nome, descrizione, categoria, colore e saldo iniziale. Se cambi il nome, i movimenti restano collegati.</li>
               <li><b>Conti per categoria:</b> li vedi raggruppati con il totale di ogni gruppo, e con i filtri scegli quali mostrare.</li>
               <li><b>Gestione conti:</b> ti avvisa quando la giacenza media di un conto supera 5.000 € e ti suggerisce quanto spostare su un conto più scarico.</li>
+              <li><b>Pianificazione:</b> puoi segnare una categoria, come il PAC, come <b>investimento</b> in Budget. In evidenza trovi quanto resta dopo gli investimenti, in rosso se il piano non basta a coprirli.</li>
               <li><b>Costi di gestione:</b> indica quanto costa ogni conto e vedi il totale all'anno.</li>
               <li><b>Novità:</b> qui trovi le modifiche principali di ogni versione. Dopo un aggiornamento, il messaggio di conferma ti porta a questo elenco.</li>
             </ul>
@@ -2532,7 +2554,8 @@ function renderBudget(){
       bar = '<div class="track" style="width:120px;"><div class="fill" style="width:'+Math.min(100, spent/scale*100).toFixed(1)+'%; background:'+(over?'var(--bad)':c.color)+'"></div></div>';
     }
     return '<tr><td data-label="Categoria"><span class="nm" style="display:inline-flex; align-items:center; gap:9px;"><input type="color" class="swatch-pick" data-catcol="'+c.id+'" value="'+hex6(c.color)+'" title="Cambia colore" aria-label="Colore di '+esc(c.name)+'">'+esc(c.name)+'</span></td>' +
-      '<td data-label="Tipo"><span class="chip">'+(c.type==='income'?'entrata':'uscita')+'</span></td>' +
+      '<td data-label="Tipo"><span style="display:inline-flex; flex-wrap:wrap; align-items:center; gap:6px 10px;"><span class="chip">'+(c.type==='income'?'entrata':'uscita')+'</span>' +
+      (c.type==='income' ? '' : '<label class="inv-check" title="Es. PAC: nella pianificazione va in Investimenti e non conta tra le spese"><input type="checkbox" data-catinv="'+c.id+'"'+(c.invest?' checked':'')+'> Investimento</label>') + '</span></td>' +
       '<td data-label="Limite" class="num">'+(lim>0?esc(fmt(lim)):'<span class="muted">—</span>')+'</td>' +
       '<td data-label="Questo mese" class="num '+(over?'neg':'')+'">'+esc(fmt(spent))+'</td>' +
       '<td data-label="Andamento">'+bar+'</td>' +
@@ -2577,6 +2600,8 @@ function plBaseMonths(base){
   if(!months.some(has) && base === 'last12') months = [cur];   // primo mese d'uso: meglio di niente
   return months;
 }
+// categorie di uscita segnate come investimento (es. PAC): blocco a parte, non sono spese
+function plIsInvest(key){ const c = cat(key); return !!(c && c.type === 'expense' && c.invest); }
 function plBench(base){
   const months = plBaseMonths(base);
   const set = {}; months.forEach(k=>set[k] = 1);
@@ -2587,7 +2612,7 @@ function plBench(base){
     dataM[k] = 1;
     const key = plCatKey(m);
     byCat[key] = (byCat[key]||0) + num(m.amount);
-    if(m.type === 'expense') byMonth[k.slice(5)] = (byMonth[k.slice(5)]||0) + num(m.amount);
+    if(m.type === 'expense' && !plIsInvest(key)) byMonth[k.slice(5)] = (byMonth[k.slice(5)]||0) + num(m.amount);
   });
   const n = Object.keys(dataM).length;
   const f = n ? 12 / n : 0;
@@ -2600,7 +2625,7 @@ function plActual(year){
     if(m.type === 'transfer' || (m.date||'').slice(0,4) !== year) return;
     const key = plCatKey(m);
     by[key] = (by[key]||0) + num(m.amount);
-    if(m.type === 'expense') byMonth[m.date.slice(5,7)] = (byMonth[m.date.slice(5,7)]||0) + num(m.amount);
+    if(m.type === 'expense' && !plIsInvest(key)) byMonth[m.date.slice(5,7)] = (byMonth[m.date.slice(5,7)]||0) + num(m.amount);
   });
   return {by:by, byMonth:byMonth};
 }
@@ -2612,9 +2637,12 @@ function plElapsed(year){
   const start = new Date(cy,0,1), end = new Date(cy+1,0,1);
   return (now - start) / (end - start);
 }
+// type: 'expense' (spese), 'invest' (investimenti), 'income' (entrate)
 function plRows(type, bench, plan){
   const isOut = type === 'expense';
-  const rows = S.categories.filter(c=>c.type === type).map(c=>({key:c.id, name:c.name, color:c.color}));
+  const rows = S.categories.filter(c=>type === 'income' ? c.type === 'income' : c.type === 'expense' && (type === 'invest') === !!c.invest)
+    .map(c=>({key:c.id, name:c.name, color:c.color}));
+  if(type === 'invest') return rows;
   const none = isOut ? PL_NOEXP : PL_NOINC;
   if((bench.ann[none]||0) > 0 || num(plan[none]) > 0) rows.push({key:none, name:'Senza categoria', color:'#948B80'});
   return rows;
@@ -2649,15 +2677,15 @@ function plProgress(actualV, planV, elapsed, isOut){
     '<small>'+esc(fmt(actualV))+' · '+Math.round(r*100)+'% del piano</small></div>';
 }
 function renderPlanTable(type, bench, plan, actual, elapsed){
-  const isOut = type === 'expense';
+  const isOut = type === 'expense', suffix = {expense:'Out', invest:'Inv', income:'In'}[type];
   const showReal = elapsed > 0;
   const rows = plRows(type, bench, plan);
-  const head = isOut ? '#plHeadOut' : '#plHeadIn', body = isOut ? '#plBodyOut' : '#plBodyIn';
+  const head = '#plHead' + suffix, body = '#plBody' + suffix;
   $(head).innerHTML = '<tr><th>Categoria</th><th style="text-align:right;">Benchmark / anno</th><th style="text-align:right;">Benchmark / mese</th>' +
     '<th style="text-align:right;">Previsto / anno</th><th style="text-align:right;">Previsto / mese</th><th>Scostamento</th>' +
     (showReal ? '<th>Reale '+esc(plYear)+'</th>' : '') + '</tr>';
   if(!rows.length){
-    $(body).innerHTML = '<tr><td colspan="7" class="empty">Nessuna categoria di '+(isOut?'uscita':'entrata')+'. Creale nella sezione Budget.</td></tr>';
+    $(body).innerHTML = '<tr><td colspan="7" class="empty">'+(type==='invest' ? 'Nessuna categoria segnata come investimento. Segna il PAC nella sezione Budget.' : 'Nessuna categoria di '+(isOut?'uscita':'entrata')+'. Creale nella sezione Budget.')+'</td></tr>';
     return;
   }
   let tb = 0, tp = 0, ta = 0;
@@ -2688,7 +2716,7 @@ function renderPlan(){
   const bench = plBench(plBase);
   const actual = plActual(plYear);
   const elapsed = plElapsed(plYear);
-  const out = planTotals('expense', bench, plan), inc = planTotals('income', bench, plan);
+  const out = planTotals('expense', bench, plan), inv = planTotals('invest', bench, plan), inc = planTotals('income', bench, plan);
 
   const first = bench.months[0], last = bench.months[bench.months.length-1];
   $('#plBaseInfo').innerHTML = bench.n
@@ -2700,14 +2728,25 @@ function renderPlan(){
   $('#plOutSub').innerHTML = out.p ? esc(fmt(out.p/12)) + ' al mese' + (out.b ? ' · ' + plDelta(out.p, out.b) : '') : 'scrivi il piano o premi «Proponi»';
   $('#plBaseOut').textContent = fmt(out.b);
   $('#plBaseOutSub').textContent = out.b ? fmt(out.b/12) + ' al mese' : '—';
+  const invRows = plRows('invest', bench, plan);
+  $('#plInv').textContent = fmt(inv.p);
+  $('#plInvSub').textContent = inv.p ? fmt(inv.p/12) + ' al mese' + (inv.b ? ' · benchmark ' + fmt(inv.b) : '') : (invRows.length ? '—' : 'segna il PAC come investimento in Budget');
   $('#plIn').textContent = fmt(inc.p);
   $('#plInSub').textContent = inc.b ? 'benchmark ' + fmt(inc.b) : '—';
-  const net = inc.p - out.p;
-  $('#plNet').textContent = (net<0?'−':'') + fmt(Math.abs(net));
-  $('#plNet').className = 'k-val mono ' + (net < 0 ? 'neg' : (net > 0 ? 'pos' : ''));
-  $('#plNetSub').textContent = inc.p > 0 ? 'tasso di risparmio ' + Math.round(net / inc.p * 100) + '%' : 'aggiungi le entrate previste';
+  // risparmio = entrate − spese; in evidenza quello che resta dopo aver messo da parte gli investimenti
+  const net = inc.p - out.p, rest = net - inv.p, sign = n => (n<0?'−':'') + fmt(Math.abs(n));
+  const planned = invRows.filter(r=>num(plan[r.key]) > 0);
+  $('#plNetLab').textContent = !planned.length ? 'Risparmio previsto'
+    : planned.every(r=>/\bpac\b/i.test(r.name)) ? 'Resta dopo il PAC' : 'Resta dopo gli investimenti';
+  $('#plNet').textContent = sign(rest);
+  $('#plNet').className = 'k-val mono ' + (rest < 0 ? 'neg' : (rest > 0 ? 'pos' : ''));
+  $('#plNetCard').classList.toggle('neg', rest < 0);
+  const rate = Math.round(net / inc.p * 100) + '%';
+  $('#plNetSub').innerHTML = !(inc.p > 0) ? 'aggiungi le entrate previste'
+    : inv.p ? 'risparmio previsto ' + esc(sign(net)) + ' (' + rate + ' delle entrate)<br>meno ' + esc(fmt(inv.p)) + ' di investimenti' : 'tasso di risparmio ' + rate;
 
   renderPlanTable('expense', bench, plan, actual, elapsed);
+  renderPlanTable('invest', bench, plan, actual, elapsed);
   renderPlanTable('income', bench, plan, actual, elapsed);
   renderPlanBars(bench, out, actual, elapsed);
 }
@@ -2742,7 +2781,7 @@ function renderPlanBars(bench, out, actual, elapsed){
 }
 $('#plYear').addEventListener('change', function(){ plYear = this.value; renderPlan(); });
 $('#plBase').addEventListener('change', function(){ plBase = this.value; renderPlan(); });
-['#plBodyOut','#plBodyIn'].forEach(sel=>$(sel).addEventListener('change', e=>{
+['#plBodyOut','#plBodyInv','#plBodyIn'].forEach(sel=>$(sel).addEventListener('change', e=>{
   const k = e.target.dataset && e.target.dataset.plan; if(!k) return;
   const v = num(e.target.value);
   S.plans[plYear] = S.plans[plYear] || {};
@@ -2756,7 +2795,7 @@ $('#btnPlFill').addEventListener('click', async ()=>{
   const cur = S.plans[plYear] || {};
   if(Object.keys(cur).length && !await confirmIt('Sostituisco il piano ' + plYear + ' con i valori del benchmark' + (pct ? ' ' + (pct>0?'+':'') + pct + '%' : '') + '?', 'Sostituisci')) return;
   const plan = {};
-  ['expense','income'].forEach(t=>plRows(t, bench, {}).forEach(r=>{
+  ['expense','invest','income'].forEach(t=>plRows(t, bench, {}).forEach(r=>{
     const b = bench.ann[r.key]||0;
     if(b > 0) plan[r.key] = Math.round(b * (1 + pct/100));
   }));
@@ -3343,8 +3382,8 @@ $('#btnAddCat').addEventListener('click', ()=>{
   const name = $('#cName').value.trim();
   if(!name){ toast('Dai un nome alla categoria.', true); return; }
   if(S.categories.some(c=>c.name.toLowerCase() === name.toLowerCase())){ toast('Categoria già presente.', true); return; }
-  S.categories.push({id:uid('c'), name:name, type:$('#cType').value, color:$('#cColor').value, limit:num($('#cLimit').value)});
-  $('#cName').value = ''; $('#cLimit').value = '';
+  S.categories.push({id:uid('c'), name:name, type:$('#cType').value, color:$('#cColor').value, limit:num($('#cLimit').value), invest:$('#cType').value === 'expense' && $('#cInv').checked});
+  $('#cName').value = ''; $('#cLimit').value = ''; $('#cInv').checked = false;
   markReal(); save(); renderAll(); toast('Categoria aggiunta.');
 });
 $('#catBody').addEventListener('click', async e=>{
@@ -3367,7 +3406,10 @@ $('#catBody').addEventListener('click', async e=>{
     save(); renderAll(); toast('Categoria eliminata.');
   }
 });
+$('#cType').addEventListener('change', ()=>{ $('#cInvWrap').hidden = $('#cType').value !== 'expense'; });
 $('#catBody').addEventListener('change', e=>{
+  const ci = e.target.dataset.catinv && cat(e.target.dataset.catinv);
+  if(ci){ ci.invest = e.target.checked; save(); renderAll(); toast(ci.invest ? 'Nella pianificazione ora è un investimento.' : 'Nella pianificazione ora è una spesa.'); return; }
   const c = e.target.dataset.catcol && cat(e.target.dataset.catcol); if(!c) return;
   c.color = e.target.value; save(); renderAll(); toast('Colore aggiornato.');
 });
