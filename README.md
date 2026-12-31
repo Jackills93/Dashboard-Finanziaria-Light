@@ -31,7 +31,8 @@ App di gestione finanze personali in un **unico file HTML**, senza backend: dash
 - **Budget** — categorie con limite mensile e colore modificabile, spese e entrate ricorrenti generate da sole ogni mese e modificabili in ogni momento
 - **Pianificazione** — spese ed entrate previste per l'anno, categoria per categoria, confrontate con quelle reali (benchmark) e, durante l'anno, con l'andamento effettivo (vedi sotto)
 - **Abbonamenti** — periodicità mensile o annuale, rinnovo automatico alla scadenza (con uscita registrata tra i movimenti) finché non li elimini, costo mensile/annuo complessivo e promemoria Telegram 3 giorni prima del rinnovo
-- **Conti** — saldo calcolato da saldo iniziale + movimenti, multi-conto, giroconti
+- **Conti** — saldo calcolato da saldo iniziale + movimenti, multi-conto modificabili (nome, descrizione, categoria, colore, costo di gestione), gruppi e filtri per categoria, giroconti
+- **Gestione conti** — giacenza media dell'anno per conto, avviso oltre 5.000 € con suggerimento del giroconto, costo annuo dei conti
 - **Carte di credito** — plafond, utilizzato e disponibile; nel giorno di addebito il debito del mese precedente viene saldato con un giroconto automatico dal conto scelto
 - **Obiettivi di risparmio** — target, scadenza, versamenti
 - **Investimenti** — posizioni con P&L e allocazione per tipo di strumento
