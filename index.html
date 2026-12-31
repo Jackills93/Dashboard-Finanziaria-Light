@@ -150,6 +150,20 @@ button{font-family:inherit;}
 .chip.on{background:var(--accent-dim); border-color:var(--accent); color:var(--ink);}
 .chip.cl{cursor:pointer;}
 .swatch{width:9px; height:9px; border-radius:2px; display:inline-block; flex:none;}
+/* conti: filtro per categoria, gruppi, gestione */
+.acc-filter{display:flex; flex-wrap:wrap; gap:7px; align-items:center; margin-bottom:12px;}
+.acc-filter:empty{display:none;}
+.acc-filter .chip{font:inherit; font-size:12.5px; padding:6px 12px;}
+.acc-filter label{display:flex; align-items:center; gap:7px; margin:0 0 0 auto; font-size:12.5px; letter-spacing:0; text-transform:none; color:var(--dim); cursor:pointer;}
+.acc-filter input{width:auto; margin:0;}
+.acc-group{display:flex; justify-content:space-between; gap:12px; margin:18px 0 9px; font-size:13px; font-weight:600;}
+.acc-group:first-child{margin-top:0;}
+.acc-group small{font-weight:400; color:var(--faint);}
+.card .c-note{font-size:12.5px; color:var(--dim); margin:-4px 0 8px; overflow-wrap:anywhere;}
+.acc-kpis{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:14px;}
+@media (max-width:760px){ .acc-kpis{grid-template-columns:1fr 1fr;} .acc-kpis .kpi:last-child{grid-column:1 / -1;} }
+#accAlerts .note{margin-bottom:10px;}
+#accAlerts .b{margin:4px 8px 0 0;}
 /* pallino della categoria che apre la scelta del colore */
 input[type=color].swatch-pick{
   -webkit-appearance:none; appearance:none; width:22px; height:22px; min-width:0; padding:0; flex:none;
@@ -1169,10 +1183,11 @@ try{
   <section class="view" id="v-conti">
     <div class="stack">
       <div class="panel">
-        <h2>Conti <small>il saldo si calcola dal saldo iniziale più i movimenti</small></h2>
+        <h2><span id="accFormTitle">Conti</span> <small>il saldo si calcola dal saldo iniziale più i movimenti</small></h2>
         <div class="row" style="margin-bottom:14px;">
           <div class="f" style="flex:2 1 170px;"><label>Nome</label><input type="text" id="aName" placeholder="Es. Conto Fineco"></div>
-          <div class="f" style="flex:0 0 150px;"><label>Tipo</label>
+          <div class="f" style="flex:2 1 170px;"><label for="aNote">Descrizione (facoltativa)</label><input type="text" id="aNote" placeholder="Es. cointestato, per le bollette"></div>
+          <div class="f" style="flex:0 0 150px;"><label for="aType">Categoria</label>
             <select id="aType">
               <option value="corrente">Conto corrente</option><option value="risparmio">Risparmio</option>
               <option value="carta">Carta (debito / prepagata)</option><option value="credito">Carta di credito</option><option value="contanti">Contanti</option>
@@ -1183,14 +1198,34 @@ try{
           <div class="f cc-only" style="flex:0 0 120px;" hidden><label for="aPlafond">Plafond</label><input type="number" id="aPlafond" step="0.01" min="0" placeholder="Es. 1500"></div>
           <div class="f cc-only" style="flex:0 0 110px;" hidden><label for="aBillDay">Giorno addebito</label><input type="number" id="aBillDay" min="1" max="31" placeholder="Es. 15"></div>
           <div class="f cc-only" style="flex:0 0 170px;" hidden><label for="aBillAcc">Addebito sul conto</label><select id="aBillAcc"></select></div>
-          <div class="f" style="flex:0 0 76px;"><label>Colore</label><input type="color" id="aColor" value="#7BAE7E" style="padding:3px; height:35px;"></div>
+          <div class="f" style="flex:0 0 130px;"><label for="aFee">Costo di gestione</label><input type="number" id="aFee" step="0.01" min="0" placeholder="Es. 3,95"></div>
+          <div class="f" style="flex:0 0 130px;"><label for="aFeeFreq">Ogni</label>
+            <select id="aFeeFreq"><option value="mese">Mese</option><option value="trimestre">Trimestre</option><option value="anno">Anno</option></select>
+          </div>
+          <div class="f" style="flex:0 0 76px;"><label for="aColor">Colore</label><input type="color" id="aColor" value="#7BAE7E" style="padding:3px; height:35px;"></div>
           <button class="b pri" id="btnAddAcc">Aggiungi</button>
+          <button class="b" id="btnCancelAcc" hidden>Annulla</button>
         </div>
+        <div class="note" id="accEditNote" style="margin-bottom:14px;" hidden>Se cambi il nome, si aggiornano anche i movimenti, le ricorrenze e gli abbonamenti già collegati a questo conto.</div>
         <div class="note cc-only" style="margin-bottom:14px;" hidden>Le spese pagate con la carta di credito riducono il <b>plafond disponibile</b>. Nel <b>giorno di addebito</b>, il totale speso fino alla fine del mese precedente viene prelevato dal conto scelto con un giroconto automatico.</div>
-        <div class="cards" id="accCards"></div>
+        <div class="acc-filter no-print" id="accFilter"></div>
+        <div id="accCards"></div>
       </div>
 
-      <div class="panel">
+      <div class="panel" id="accManage">
+        <h2>Gestione conti <small id="accManageSub"></small></h2>
+        <div class="acc-kpis" id="accKpis"></div>
+        <div id="accAlerts"></div>
+        <div class="tbl-wrap">
+          <table class="resp">
+            <thead><tr><th>Conto</th><th style="text-align:right;">Saldo</th><th style="text-align:right;">Giacenza media</th><th>Soglia</th><th style="text-align:right;">Costo / anno</th></tr></thead>
+            <tbody id="accManageBody"></tbody>
+          </table>
+        </div>
+        <p class="muted" style="margin:12px 0 0;">La <b>giacenza media</b> è la media dei saldi di ogni giorno, dal 1° gennaio a oggi, calcolata su quello che hai registrato qui: quella ufficiale è la cifra della banca. Si controlla su conti correnti, risparmio e carte di debito o prepagate. Oltre 5.000 € di media, su un conto corrente si paga di norma l'imposta di bollo. I <b>costi di gestione</b> sono un promemoria e non creano movimenti.</p>
+      </div>
+
+      <div class="panel" id="transferPanel">
         <h2>Giroconto <small>sposta denaro tra due conti senza contarlo come spesa</small></h2>
         <div class="row">
           <div class="f" style="flex:0 0 170px;"><label>Dal conto</label><select id="tFrom"></select></div>
@@ -1416,10 +1451,12 @@ try{
           <ul>
   <li>Il saldo di ogni conto è il saldo iniziale più i movimenti: non va aggiornato a mano.</li>
   <li>Per una <b>carta di credito</b> indica plafond, giorno di addebito e conto da cui viene addebitata. La scheda mostra utilizzato, disponibile e prossimo addebito; nel giorno di addebito il saldo viene trasferito con un giroconto automatico.</li>
+  <li>Con ✎ modifichi un conto: nome, <b>descrizione</b>, <b>categoria</b>, colore e <b>costo di gestione</b>. I filtri sopra l'elenco mostrano solo le categorie che scegli.</li>
+  <li><b>Gestione conti</b> calcola la giacenza media dell'anno: se un conto supera 5.000 € ti propone quanto spostare su uno più scarico, con il giroconto già pronto. Qui vedi anche quanto costano i conti all'anno.</li>
   <li><b>Giroconto</b> sposta denaro tra due conti senza contarlo come spesa. In <b>Persone</b> aggiungi chi condivide il bilancio.</li>
 </ul>
         </div>
-        <figure><img src="help/08-conti.jpg" alt="Conti e carta di credito con plafond e addebito" loading="lazy" onerror="this.closest('figure').hidden=true"><figcaption>Conti e carta di credito con plafond e addebito</figcaption></figure>
+        <figure><img src="help/08-conti.jpg" alt="Conti con filtri per categoria, carta di credito e gestione conti" loading="lazy" onerror="this.closest('figure').hidden=true"><figcaption>Conti con filtri per categoria, carta di credito e gestione conti</figcaption></figure>
       </div>
 
       <div class="panel help-item" id="help-impostazioni">
@@ -1483,6 +1520,10 @@ try{
             <summary>Versione 2026.12.31.1 <small>31 dicembre 2026</small></summary>
             <ul>
               <li><b>Colore delle categorie:</b> in Budget tocca il pallino accanto al nome per cambiarlo. Si aggiorna anche nei grafici e nei movimenti.</li>
+              <li><b>Conti modificabili:</b> con la matita cambi nome, descrizione, categoria, colore e saldo iniziale. Se cambi il nome, i movimenti restano collegati.</li>
+              <li><b>Conti per categoria:</b> li vedi raggruppati con il totale di ogni gruppo, e con i filtri scegli quali mostrare.</li>
+              <li><b>Gestione conti:</b> ti avvisa quando la giacenza media di un conto supera 5.000 € e ti suggerisce quanto spostare su un conto più scarico.</li>
+              <li><b>Costi di gestione:</b> indica quanto costa ogni conto e vedi il totale all'anno.</li>
               <li><b>Novità:</b> qui trovi le modifiche principali di ogni versione. Dopo un aggiornamento, il messaggio di conferma ti porta a questo elenco.</li>
             </ul>
           </details>
@@ -1859,9 +1900,9 @@ function demoData(){
   d.currency = 'EUR';
   d.persons = [{id:uid('p'),name:'Anna'},{id:uid('p'),name:'Marco'}];
   d.accounts = [
-    {id:uid('a'),name:'Conto Fineco',type:'corrente',init:3200,color:'#4F98A3'},
-    {id:uid('a'),name:'Libretto risparmio',type:'risparmio',init:8500,color:'#7BAE7E'},
-    {id:uid('a'),name:'Revolut',type:'carta',init:420,color:'#6B93B0'},
+    {id:uid('a'),name:'Conto Fineco',type:'corrente',init:3200,color:'#4F98A3',fee:3.95,feeFreq:'mese'},
+    {id:uid('a'),name:'Libretto risparmio',type:'risparmio',init:8500,color:'#7BAE7E',note:'Fondo per gli imprevisti'},
+    {id:uid('a'),name:'Revolut',type:'carta',init:420,color:'#6B93B0',fee:12,feeFreq:'anno'},
     {id:uid('a'),name:'Contanti',type:'contanti',init:150,color:'#D2A24C'}
   ];
   const C = [
@@ -2058,6 +2099,7 @@ function accBalance(name, until){
    Nel giorno di addebito del mese M+1 il debito della carta maturato fino
    alla fine del mese M viene prelevato dal conto di addebito con un giroconto. */
 const ACC_TYPE_LABEL = {corrente:'conto corrente', risparmio:'risparmio', carta:'carta', credito:'carta di credito', contanti:'contanti', investimento:'investimento'};
+const ACC_GROUP_LABEL = {corrente:'Conti correnti', risparmio:'Risparmio', carta:'Carte di debito e prepagate', credito:'Carte di credito', contanti:'Contanti', investimento:'Investimenti'};
 function isCredit(a){ return !!a && a.type === 'credito'; }
 function ccBillingSet(a){ return isCredit(a) && a.billDay && a.billAcc && S.accounts.some(x=>x.name===a.billAcc && x.name!==a.name); }
 function ccChargeDate(mk, day){
@@ -2117,6 +2159,66 @@ function runCardCharges(){
     }
   });
   return made;
+}
+
+/* ---------------- gestione conti: giacenza media e costi ----------------
+   Giacenza media = media dei saldi giornalieri dal 1° gennaio a oggi. */
+const AVG_LIMIT = 5000;
+const AVG_TYPES = ['corrente','risparmio','carta'];
+const FEE_TIMES = {mese:12, trimestre:4, anno:1};
+const FEE_LABEL = {mese:'al mese', trimestre:'a trimestre', anno:'all’anno'};
+function feePerYear(a){ return num(a.fee) * (FEE_TIMES[a.feeFreq] || 12); }
+function dayNum(s){ return Math.round(Date.UTC(+s.slice(0,4), +s.slice(5,7)-1, +s.slice(8,10)) / 864e5); }
+function averageBalance(init, deltas, today){ // deltas: [{date, amount}]
+  const year = +today.slice(0,4), first = year + '-01-01', end = dayNum(today) + 1;
+  const elapsed = end - dayNum(first), yearDays = dayNum((year+1) + '-01-01') - dayNum(first), left = yearDays - elapsed;
+  let now = init, weighted = 0;
+  deltas.forEach(d=>{
+    if(d.date > today) return;
+    now += d.amount;
+    weighted += d.amount * (d.date < first ? elapsed : end - dayNum(d.date));
+  });
+  const avg = init + weighted / elapsed;
+  return {
+    now:now, avg:avg, left:left,
+    forecast:(avg*elapsed + now*left) / yearDays,                      // media a fine anno se il saldo resta questo
+    keep: left ? (AVG_LIMIT*yearDays - avg*elapsed) / left : AVG_LIMIT // saldo massimo per chiudere l'anno entro la soglia
+  };
+}
+// Per ogni conto oltre la soglia (o che ci arriverà) propone quanto spostare e dove, partendo dai conti con la media
+// più bassa e senza portarli a loro volta oltre la soglia. rows: [{id, name, ...averageBalance()}]
+function balanceAdvice(rows){
+  const room = {};
+  rows.forEach(r=>{ room[r.id] = Math.max(0, AVG_LIMIT - r.now); });
+  const isOver = r => r.avg > AVG_LIMIT + .005 || r.forecast > AVG_LIMIT + .005;
+  const targets = rows.filter(r=>!isOver(r)).sort((a,b)=>a.avg - b.avg);
+  return rows.filter(isOver).sort((a,b)=>b.avg - a.avg).map(r=>{
+    const over = r.avg > AVG_LIMIT + .005;
+    if(over && r.left && r.forecast <= AVG_LIMIT + .005) return {row:r, over:over, state:'rientra', moves:[], rest:0};
+    const late = !r.left || r.keep < 0; // quest'anno la media non può più scendere sotto la soglia
+    let rest = Math.min(Math.ceil((r.now - (late ? AVG_LIMIT : r.keep)) / 10 - 1e-6) * 10, r.now);
+    if(rest <= 0) return {row:r, over:over, state:'basso', moves:[], rest:0};
+    const moves = [];
+    targets.forEach(t=>{
+      const amount = Math.min(rest, Math.floor(room[t.id] / 10) * 10);
+      if(amount <= 0) return;
+      moves.push({to:t, amount:amount}); room[t.id] -= amount; rest -= amount;
+    });
+    return {row:r, over:over, state: late ? 'tardi' : 'sposta', moves:moves, rest:rest};
+  });
+}
+function accDeltas(name){
+  const out = [];
+  S.movements.forEach(m=>{
+    const v = num(m.amount);
+    if(m.type==='income' && m.account===name) out.push({date:m.date, amount:v});
+    else if(m.type==='expense' && m.account===name) out.push({date:m.date, amount:-v});
+    else if(m.type==='transfer'){
+      if(m.from===name) out.push({date:m.date, amount:-v});
+      if(m.to===name) out.push({date:m.date, amount:v});
+    }
+  });
+  return out;
 }
 
 function totalLiquid(){
@@ -2711,8 +2813,7 @@ function renderSubs(){
 
 /* ---------------- render: conti + persone ---------------- */
 function renderAccounts(){
-  const box = $('#accCards');
-  box.innerHTML = S.accounts.length ? S.accounts.map(a=>{
+  const card = a=>{
     const b = accBalance(a.name);
     const mIn = S.movements.filter(m=>monthKey(m.date)===curMonthKey() && m.type==='income' && m.account===a.name).reduce((s,m)=>s+num(m.amount),0);
     const mOut = S.movements.filter(m=>monthKey(m.date)===curMonthKey() && m.type==='expense' && m.account===a.name).reduce((s,m)=>s+num(m.amount),0);
@@ -2739,10 +2840,31 @@ function renderAccounts(){
     return '<div class="card"><div class="c-top"><div>' +
       '<div class="c-nm"><span class="swatch" style="background:'+a.color+'; margin-right:7px;"></span>'+(isCredit(a)?'💳 ':'')+esc(a.name)+'</div>' +
       '<div class="c-meta">'+esc(ACC_TYPE_LABEL[a.type]||a.type)+' · iniziale '+esc(fmt(num(a.init)))+'</div></div>' +
-      '<button class="mini del no-print" data-accdel="'+a.id+'" title="Elimina">✕</button></div>' +
+      '<span class="no-print" style="white-space:nowrap;"><button class="mini" data-accedit="'+a.id+'" title="Modifica">✎</button>' +
+      '<button class="mini del" data-accdel="'+a.id+'" title="Elimina">✕</button></span></div>' +
+      (a.note ? '<div class="c-note">'+esc(a.note)+'</div>' : '') +
       '<div class="c-val '+(b>=0?'pos':'neg')+'">'+esc(fmt(b))+'</div>' +
-      '<div class="c-foot"><span class="pos">+'+esc(fmt(mIn))+'</span><span class="neg">−'+esc(fmt(mOut))+'</span></div>' + cc + '</div>';
-  }).join('') : '<div class="empty">Nessun conto. Aggiungine uno per vedere il patrimonio.</div>';
+      '<div class="c-foot"><span class="pos">+'+esc(fmt(mIn))+'</span><span class="neg">−'+esc(fmt(mOut))+'</span></div>' +
+      (num(a.fee) > 0 ? '<div class="cc-line" style="margin-top:6px;">Costo di gestione <b>'+esc(fmt(num(a.fee)))+'</b> '+(FEE_LABEL[a.feeFreq]||FEE_LABEL.mese)+'</div>' : '') + cc + '</div>';
+  };
+  const view = accView(), order = Object.keys(ACC_GROUP_LABEL), groupName = t => ACC_GROUP_LABEL[t] || esc(t || 'Altro');
+  const present = S.accounts.map(a=>a.type).filter((t,i,all)=>all.indexOf(t) === i).sort((a,b)=>order.indexOf(a) - order.indexOf(b));
+  const types = view.types.filter(t=>present.indexOf(t) >= 0); // nessuna scelta = tutte
+  const shown = S.accounts.filter(a=>!types.length || types.indexOf(a.type) >= 0);
+  const chip = (t, label, n, on) => '<button class="chip cl'+(on?' on':'')+'" data-acctype="'+t+'" aria-pressed="'+on+'">'+label+' '+n+'</button>';
+  $('#accFilter').innerHTML = present.length > 1
+    ? chip('', 'Tutte', S.accounts.length, !types.length) +
+      present.map(t=>chip(t, groupName(t), S.accounts.filter(a=>a.type===t).length, types.indexOf(t) >= 0)).join('') +
+      '<label><input type="checkbox" id="accGroup"'+(view.group?' checked':'')+'> Raggruppa per categoria</label>'
+    : '';
+  const cards = list => '<div class="cards">' + list.map(card).join('') + '</div>';
+  $('#accCards').innerHTML = !S.accounts.length ? '<div class="empty">Nessun conto. Aggiungine uno per vedere il patrimonio.</div>'
+    : !view.group || present.length < 2 ? cards(shown)
+    : present.filter(t=>shown.some(a=>a.type===t)).map(t=>{
+        const list = shown.filter(a=>a.type===t);
+        return '<div class="acc-group"><span>'+groupName(t)+' <small>'+list.length+'</small></span><span>'+esc(fmt(list.reduce((s,a)=>s+accBalance(a.name),0)))+'</span></div>' + cards(list);
+      }).join('');
+  renderAccManage();
 
   const pl = $('#personList');
   pl.innerHTML = S.persons.length ? S.persons.map(p=>{
@@ -2750,6 +2872,46 @@ function renderAccounts(){
     return '<span class="chip">'+esc(p.name)+' <span style="color:var(--faint)">'+n+'</span>' +
       '<button class="mini del no-print" data-perdel="'+p.id+'" style="padding:0 2px;" title="Elimina">✕</button></span>';
   }).join('') : '<div class="empty" style="padding:6px 0;">Nessuna persona inserita</div>';
+}
+
+function accView(){
+  const v = S.accView || {};
+  return {group:v.group !== false, types:Array.isArray(v.types) ? v.types : []};
+}
+function renderAccManage(){
+  $('#accManage').hidden = !S.accounts.length;
+  const today = todayISO(), year = +today.slice(0,4);
+  const rows = S.accounts.filter(a=>AVG_TYPES.indexOf(a.type) >= 0)
+    .map(a=>Object.assign({id:a.id, name:a.name}, averageBalance(num(a.init), accDeltas(a.name), today)));
+  const advice = balanceAdvice(rows), nOver = advice.filter(x=>x.over).length;
+  const cost = S.accounts.reduce((s,a)=>s+feePerYear(a), 0), withFee = S.accounts.filter(a=>num(a.fee) > 0).length;
+  $('#accManageSub').textContent = 'giacenza media ' + year + ' e costi';
+  const kpi = (lab, val, sub, cls) => '<div class="kpi"><div class="k-lab">'+lab+'</div><div class="k-val '+(cls||'')+'">'+esc(val)+'</div><div class="k-sub">'+esc(sub)+'</div></div>';
+  $('#accKpis').innerHTML =
+    kpi('Costo dei conti all’anno', fmt(cost), withFee ? 'pari a ' + fmt(cost/12) + ' al mese' : 'nessun costo indicato') +
+    kpi('Conti con un costo', withFee + ' su ' + S.accounts.length, 'il costo si indica modificando il conto') +
+    kpi('Oltre 5.000 € di media', nOver + ' su ' + rows.length, nOver ? 'vedi i suggerimenti qui sotto' : 'nessun conto oltre la soglia', nOver ? 'neg' : '');
+  $('#accAlerts').innerHTML = advice.map(x=>{
+    const r = x.row, lim = esc(fmt(AVG_LIMIT));
+    let t = '<b>'+esc(r.name)+'</b> ' + (x.over
+      ? 'ha una giacenza media di <b>'+esc(fmt(r.avg))+'</b>, sopra la soglia di '+lim+'.'
+      : 'è ancora entro la soglia di '+lim+', ma con il saldo di oggi chiuderà l’anno con una media di <b>'+esc(fmt(r.forecast))+'</b>.');
+    if(x.state === 'rientra') t += ' Con il saldo di oggi a fine anno torna entro la soglia: non serve spostare altro.';
+    if(x.state === 'basso') t += ' Il saldo di oggi è già entro la soglia: non serve spostare altro.';
+    if(x.moves.length) t += ' Sposta ' + x.moves.map(m=>'<b>'+esc(fmt(m.amount))+'</b> su <b>'+esc(m.to.name)+'</b> (media '+esc(fmt(m.to.avg))+')').join(' e ') +
+      (x.rest > 0 ? '.' : x.state === 'tardi' ? ': per il '+year+' la media resta sopra la soglia, ma riparti da un saldo più basso nel '+(year+1)+'.' : ': a fine anno la media rientra nella soglia.');
+    if(x.rest > 0) t += ' ' + (x.moves.length ? 'Restano' : 'Ci sono') + ' <b>'+esc(fmt(x.rest))+'</b> da spostare, ma gli altri conti supererebbero '+lim+'.';
+    return '<div class="note '+(x.over?'bad':'warn')+'">' + t + (x.moves.length ? '<div class="no-print">' + x.moves.map(m=>
+      '<button class="b sm" data-accmove data-from="'+r.id+'" data-to="'+m.to.id+'" data-amount="'+m.amount.toFixed(2)+'">Prepara giroconto su '+esc(m.to.name)+'</button>').join('') + '</div>' : '') + '</div>';
+  }).join('');
+  $('#accManageBody').innerHTML = S.accounts.map(a=>{
+    const r = rows.find(x=>x.id===a.id), adv = advice.find(x=>x.row.id===a.id), y = feePerYear(a);
+    return '<tr><td data-label="Conto"><span style="display:inline-flex; align-items:center; gap:7px;"><span class="swatch" style="background:'+a.color+'"></span>'+esc(a.name)+'</span></td>' +
+      '<td data-label="Saldo" class="num">'+esc(fmt(r ? r.now : accBalance(a.name, today)))+'</td>' +
+      '<td data-label="Giacenza media" class="num '+(adv && adv.over ? 'neg' : '')+'">'+(r ? esc(fmt(r.avg)) : '<span class="muted">—</span>')+'</td>' +
+      '<td data-label="Soglia">'+(!r ? '<span class="muted">non prevista</span>' : adv ? (adv.over ? '<span class="neg">superata</span>' : '<span style="color:var(--warn)">a rischio</span>') : '<span class="pos">entro</span>')+'</td>' +
+      '<td data-label="Costo / anno" class="num">'+(y > 0 ? esc(fmt(y)) : '<span class="muted">—</span>')+'</td></tr>';
+  }).join('');
 }
 
 /* ---------------- render: obiettivi ---------------- */
@@ -3322,23 +3484,75 @@ $('#subBody').addEventListener('click', async e=>{
 });
 
 /* ---------------- conti, persone, giroconto ---------------- */
+let editAcc = null;
+function resetAccForm(){
+  editAcc = null;
+  ['#aName','#aNote','#aFee','#aPlafond','#aBillDay','#aBillAcc'].forEach(x=>{ $(x).value = ''; });
+  $('#aType').value = 'corrente'; $('#aInit').value = '0'; $('#aFeeFreq').value = 'mese'; $('#aColor').value = '#7BAE7E';
+  $('#accFormTitle').textContent = 'Conti'; $('#btnAddAcc').textContent = 'Aggiungi';
+  $('#btnCancelAcc').hidden = $('#accEditNote').hidden = true;
+  syncAccForm();
+}
+function startAccEdit(a){
+  editAcc = a.id;
+  $('#aName').value = a.name; $('#aNote').value = a.note || ''; $('#aType').value = a.type; $('#aInit').value = num(a.init);
+  $('#aFee').value = num(a.fee) || ''; $('#aFeeFreq').value = FEE_TIMES[a.feeFreq] ? a.feeFreq : 'mese'; $('#aColor').value = hex6(a.color);
+  $('#aPlafond').value = a.plafond || ''; $('#aBillDay').value = a.billDay || ''; $('#aBillAcc').value = a.billAcc || '';
+  $('#accFormTitle').textContent = 'Modifica «' + a.name + '»'; $('#btnAddAcc').textContent = 'Salva modifiche';
+  $('#btnCancelAcc').hidden = $('#accEditNote').hidden = false;
+  syncAccForm();
+  $('#aName').scrollIntoView({behavior:'smooth', block:'center'});
+}
+// i collegamenti al conto sono per nome: cambiandolo vanno aggiornati tutti
+function renameAccount(from, to){
+  S.movements.forEach(m=>['account','from','to'].forEach(k=>{ if(m[k] === from) m[k] = to; }));
+  S.recurring.concat(S.subscriptions).forEach(x=>{ if(x.account === from) x.account = to; });
+  S.accounts.forEach(a=>{ if(a.billAcc === from) a.billAcc = to; });
+  if(S.tgAcc === from) S.tgAcc = to;
+}
 $('#btnAddAcc').addEventListener('click', ()=>{
-  const name = $('#aName').value.trim();
+  const old = editAcc ? S.accounts.find(a=>a.id === editAcc) : null;
+  if(editAcc && !old){ resetAccForm(); toast('Questo conto non c’è più.', true); return; }
+  const name = $('#aName').value.trim(), type = $('#aType').value, fee = num($('#aFee').value);
   if(!name){ toast('Dai un nome al conto.', true); return; }
-  if(S.accounts.some(a=>a.name.toLowerCase() === name.toLowerCase())){ toast('Conto già presente.', true); return; }
-  const acc = {id:uid('a'), name:name, type:$('#aType').value, init:num($('#aInit').value), color:$('#aColor').value};
-  if(acc.type === 'credito'){
-    const day = parseInt($('#aBillDay').value, 10);
-    if(!isNaN(day) && (day < 1 || day > 31)){ toast('Il giorno di addebito va da 1 a 31.', true); return; }
+  if(S.accounts.some(a=>a !== old && a.name.toLowerCase() === name.toLowerCase())){ toast('Conto già presente.', true); return; }
+  if(fee < 0){ toast('Il costo di gestione non può essere negativo.', true); return; }
+  const card = old && type === 'credito' && S.accounts.find(a=>a !== old && isCredit(a) && a.billAcc === old.name);
+  if(card){ toast('Su questo conto viene addebitata «' + card.name + '»: scegli prima un altro conto per l’addebito.', true); return; }
+  const day = parseInt($('#aBillDay').value, 10);
+  if(type === 'credito' && !isNaN(day) && (day < 1 || day > 31)){ toast('Il giorno di addebito va da 1 a 31.', true); return; }
+  if(old && type === 'credito' && $('#aBillAcc').value === old.name){ toast('La carta non può addebitarsi su sé stessa.', true); return; }
+  const acc = old || {id:uid('a')};
+  const billing = JSON.stringify([acc.type, acc.billDay, acc.billAcc]);
+  if(old && old.name !== name) renameAccount(old.name, name);
+  Object.assign(acc, {name:name, note:$('#aNote').value.trim(), type:type, init:num($('#aInit').value), color:$('#aColor').value, fee:fee, feeFreq:$('#aFeeFreq').value});
+  if(type === 'credito'){
     acc.plafond = num($('#aPlafond').value) || 0;
     acc.billDay = isNaN(day) ? 0 : day;
     acc.billAcc = $('#aBillAcc').value;
-  }
-  S.accounts.push(acc);
-  if(acc.type === 'credito') ccSetBilling(acc);
-  $('#aName').value = ''; $('#aInit').value = '0';
-  $('#aPlafond').value = ''; $('#aBillDay').value = ''; $('#aBillAcc').value = '';
-  markReal(); save(); renderAll(); toast('Conto aggiunto.');
+    if(JSON.stringify([acc.type, acc.billDay, acc.billAcc]) !== billing) ccSetBilling(acc); // il calendario riparte solo se cambia l'addebito
+  } else ['plafond','billDay','billAcc','nextCharge'].forEach(k=>{ delete acc[k]; });
+  if(!old) S.accounts.push(acc);
+  resetAccForm();
+  markReal(); save(); renderAll(); toast(old ? 'Conto aggiornato.' : 'Conto aggiunto.');
+});
+$('#btnCancelAcc').addEventListener('click', resetAccForm);
+$('#accFilter').addEventListener('click', e=>{
+  const b = e.target.closest('[data-acctype]'); if(!b) return;
+  const v = accView(), t = b.dataset.acctype;
+  v.types = !t ? [] : v.types.indexOf(t) >= 0 ? v.types.filter(x=>x !== t) : v.types.concat(t);
+  S.accView = v; save(); renderAccounts();
+});
+$('#accFilter').addEventListener('change', e=>{
+  if(e.target.id !== 'accGroup') return;
+  S.accView = Object.assign(accView(), {group:e.target.checked}); save(); renderAccounts();
+});
+$('#accAlerts').addEventListener('click', e=>{
+  const b = e.target.closest('[data-accmove]'); if(!b) return;
+  const f = S.accounts.find(a=>a.id === b.dataset.from), t = S.accounts.find(a=>a.id === b.dataset.to); if(!f || !t) return;
+  $('#tFrom').value = f.name; $('#tTo').value = t.name; $('#tAmount').value = b.dataset.amount; $('#tDate').value = todayISO();
+  $('#transferPanel').scrollIntoView({behavior:'smooth', block:'center'});
+  toast('Giroconto pronto: controlla e premi «Trasferisci».');
 });
 function syncAccForm(){
   const cc = $('#aType').value === 'credito';
@@ -3358,11 +3572,14 @@ $('#accCards').addEventListener('change', e=>{
   markReal(); save(); renderAll(); toast('Carta aggiornata.');
 });
 $('#accCards').addEventListener('click', async e=>{
+  const ed = e.target.closest('[data-accedit]');
+  if(ed){ const x = S.accounts.find(y=>y.id===ed.dataset.accedit); if(x) startAccEdit(x); return; }
   const d = e.target.closest('[data-accdel]'); if(!d) return;
   const a = S.accounts.find(x=>x.id===d.dataset.accdel); if(!a) return;
   const used = S.movements.filter(m=>m.account===a.name || m.from===a.name || m.to===a.name).length;
   if(!await confirmIt('Elimino «' + a.name + '»?' + (used ? '\n' + used + ' movimenti resteranno senza conto.' : ''))) return;
   S.accounts = S.accounts.filter(x=>x.id!==a.id);
+  if(editAcc === a.id) resetAccForm();
   save(); renderAll(); toast('Conto eliminato.');
 });
 $('#btnAddPerson').addEventListener('click', ()=>{
@@ -3811,7 +4028,7 @@ $('#fileJson').addEventListener('change', function(){
 });
 // Un backup può arrivare da altri. I testi liberi passano sempre da esc(); id, date, colori
 // e importi finiscono invece direttamente nella pagina, quindi qui perdono i caratteri HTML.
-const BACKUP_TEXT = ['name','desc','account','person','from','to','billAcc','ticker','tgAcc','tgLog'];
+const BACKUP_TEXT = ['name','desc','account','person','from','to','billAcc','note','ticker','tgAcc','tgLog'];
 function cleanBackup(v, k){
   if(typeof v === 'string'){
     if(k === 'color') return /^#[0-9a-f]{3,8}$/i.test(v) ? v : '#6E665D';
