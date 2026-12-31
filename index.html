@@ -1,7 +1,7 @@
 <meta charset="UTF-8">
 <title>Bilancio Domestico</title>
 <!-- versione pubblicata: aumentala a ogni rilascio, è l'unico punto da cambiare (vedi README) -->
-<meta name="app-version" content="2026.12.30.1">
+<meta name="app-version" content="2026.12.31">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#171614">
 <meta name="mobile-web-app-capable" content="yes">
@@ -291,6 +291,16 @@ svg.chart{width:100%; height:100%; display:block; overflow:visible;}
 }
 #toast.show{opacity:1; transform:translate(-50%,0);}
 #toast.err{border-color:var(--bad);}
+#toast.show.act{pointer-events:auto;}
+
+/* Novità: una voce apribile per versione */
+.news details{border-top:1px solid var(--line);padding:10px 0;}
+.news details:last-child{padding-bottom:0;}
+.news summary{cursor:pointer;font-size:13.5px;font-weight:600;color:var(--ink);}
+.news summary small{font-weight:400;font-size:12px;color:var(--faint);margin-left:6px;}
+.news ul{margin:8px 0 0;padding-left:20px;font-size:13px;line-height:1.55;color:var(--dim);}
+.news li+li{margin-top:4px;}
+.news b{color:var(--ink);font-weight:600;}
 
 /* ---------- responsive ---------- */
 @media (max-width:1080px){
@@ -1418,7 +1428,7 @@ try{
           <ul>
   <li>Per mettere l'icona sulla schermata Home di iPhone o Android segui i passaggi in <b>1. Primi passi</b> (<button class="link-btn" data-help="primi-passi" style="padding:0;">vai</button>).</li>
   <li>In basso trovi Home, Movimenti, <b>+</b>, Abbonamenti e <b>Altro</b> con tutte le altre sezioni.</li>
-  <li>Per avere l'ultima versione apri <b>Impostazioni → Versione e aggiornamenti</b> e premi <b>Verifica aggiornamenti</b>: se ce n'è una nuova l'app si aggiorna da sola e i tuoi dati restano.</li>
+  <li>Per avere l'ultima versione apri <b>Impostazioni → Versione e novità</b> e premi <b>Verifica aggiornamenti</b>: se ce n'è una nuova l'app si aggiorna da sola e i tuoi dati restano. Sotto il pulsante trovi le modifiche principali di ogni versione.</li>
 </ul>
         </div>
         <figure><img src="help/10-mobile.jpg" alt="La dashboard su telefono con la barra in basso" loading="lazy" onerror="this.closest('figure').hidden=true"><figcaption>La dashboard su telefono con la barra in basso</figcaption></figure>
@@ -1445,7 +1455,7 @@ try{
       </div>
 
       <div class="panel" id="updatePanel">
-        <h2>Versione e aggiornamenti <small id="verNow"></small></h2>
+        <h2>Versione e novità <small id="verNow"></small></h2>
         <div class="row" style="align-items:center;">
           <button class="b" id="btnUpdate">Verifica aggiornamenti</button>
           <span class="muted" id="updInfo" role="status">Il controllo parte solo quando premi il pulsante. I tuoi dati restano in questo browser.</span>
@@ -1454,6 +1464,24 @@ try{
           <p><b>Stai usando il file scaricato.</b> Una pagina aperta così non può sostituire sé stessa: scarica la versione nuova e mettila al posto di quella vecchia, nella stessa cartella e con lo stesso nome.</p>
           <p>Prima fai un backup dal riquadro <b>Backup e trasferimento</b>: se il browser non ritrova i dati, li ripristini da lì.</p>
           <p><button class="b pri sm" id="btnUpdDownload">Scarica la versione nuova</button></p>
+        </div>
+        <!-- A ogni versione: aggiungi in cima una voce con lo stesso numero di app-version e lascia "open" solo sulla prima -->
+        <div class="news" id="news" style="margin-top:16px;">
+          <details open>
+            <summary>Versione 2026.12.31 <small>31 dicembre 2026</small></summary>
+            <ul>
+              <li><b>Novità:</b> qui trovi le modifiche principali di ogni versione. Dopo un aggiornamento, il messaggio di conferma ti porta a questo elenco.</li>
+            </ul>
+          </details>
+          <details>
+            <summary>Versione 2026.12.30.1 <small>30 dicembre 2026</small></summary>
+            <ul>
+              <li><b>Ricorrenze modificabili:</b> con la matita cambi importo, giorno, conto e gli altri dati di una spesa o entrata ricorrente. Puoi indicare anche una data di fine e una persona.</li>
+              <li><b>Nuovo aspetto:</b> pulsanti, schede e riquadri in stile vetro, con un carattere più morbido.</li>
+              <li><b>Verifica aggiornamenti:</b> il pulsante controlla se c'è una versione nuova e aggiorna l'app.</li>
+              <li><b>Importazione più sicura:</b> il testo di CSV e backup viene sempre trattato come semplice testo.</li>
+            </ul>
+          </details>
         </div>
       </div>
 
@@ -1747,13 +1775,20 @@ function shiftMonth(k, n){
 }
 
 let toastTimer = null;
-function toast(msg, err){
+function toast(msg, err, action){ // action: {label, run}, un pulsante dentro il messaggio
   const t = $('#toast');
   t.textContent = msg;
+  t.classList.toggle('act', !!action);
+  if(action){
+    const b = document.createElement('button');
+    b.className = 'link-btn'; b.textContent = action.label;
+    b.addEventListener('click', ()=>{ t.classList.remove('show'); action.run(); });
+    t.append(' ', b); // lo spazio lascia andare a capo il pulsante senza rientro
+  }
   t.classList.toggle('err', !!err);
   t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(()=>t.classList.remove('show'), err ? 5200 : 2900);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), action ? 9000 : err ? 5200 : 2900);
 }
 
 /* ---------------- dialogo (sostituisce confirm/prompt, bloccati in iframe) ---------------- */
@@ -4312,7 +4347,9 @@ function afterUpdate(){
   if(HOSTED && new URLSearchParams(location.search).has('v')) history.replaceState(null, '', location.pathname + location.hash);
   if(!want) return;
   if(isNewer(want, APP_VERSION)) toast('La versione nuova non è ancora arrivata a questo indirizzo: riprova tra qualche minuto.', true);
-  else toast('Aggiornamento completato: versione ' + APP_VERSION + '.');
+  else toast('Aggiornamento completato: versione ' + APP_VERSION + '.', false, {label:'Vedi le novità', run:()=>{
+    show('impostazioni'); $('#updatePanel').scrollIntoView({block:'start'});
+  }});
 }
 $('#verNow').textContent = 'installata: ' + APP_VERSION;
 $('#btnUpdate').addEventListener('click', checkUpdate);
