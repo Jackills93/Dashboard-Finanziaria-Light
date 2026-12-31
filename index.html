@@ -1,7 +1,7 @@
 <meta charset="UTF-8">
 <title>Bilancio Domestico</title>
 <!-- versione pubblicata: aumentala a ogni rilascio, è l'unico punto da cambiare (vedi README) -->
-<meta name="app-version" content="2026.12.31">
+<meta name="app-version" content="2026.12.31.1">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#171614">
 <meta name="mobile-web-app-capable" content="yes">
@@ -150,6 +150,16 @@ button{font-family:inherit;}
 .chip.on{background:var(--accent-dim); border-color:var(--accent); color:var(--ink);}
 .chip.cl{cursor:pointer;}
 .swatch{width:9px; height:9px; border-radius:2px; display:inline-block; flex:none;}
+/* pallino della categoria che apre la scelta del colore */
+input[type=color].swatch-pick{
+  -webkit-appearance:none; appearance:none; width:22px; height:22px; min-width:0; padding:0; flex:none;
+  border:1px solid var(--line); border-radius:50%; background:none; box-shadow:none; overflow:hidden; cursor:pointer;
+}
+.swatch-pick::-webkit-color-swatch-wrapper{padding:0;}
+.swatch-pick::-webkit-color-swatch{border:0; border-radius:50%;}
+.swatch-pick::-moz-color-swatch{border:0; border-radius:50%;}
+input[type=color].swatch-pick:hover{border-color:var(--ink);}
+input[type=color].swatch-pick:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
 .muted{color:var(--faint); font-size:12.5px;}
 .empty{color:var(--faint); font-size:13px; padding:22px 4px; text-align:center; font-family:var(--mono);}
 .divider{height:1px; background:var(--line); border:0; margin:16px 0;}
@@ -352,6 +362,7 @@ svg.chart{width:100%; height:100%; display:block; overflow:visible;}
 
   /* tocco: i pulsantini delle righe diventano bersagli veri */
   .mini{padding:8px 11px; font-size:16px;}
+  input[type=color].swatch-pick{width:32px; height:32px;}
 
   /* tabelle -> schede impilate */
   table.resp thead{display:none;}
@@ -1366,6 +1377,7 @@ try{
           <h2>5. Budget e spese ricorrenti</h2>
           <ul>
   <li>Ogni categoria di uscita può avere un <b>limite mensile</b>: in dashboard vedi quanto ne hai usato e quali categorie lo superano.</li>
+  <li>Per cambiare il <b>colore</b> di una categoria tocca il pallino accanto al nome: si aggiorna anche nei grafici.</li>
   <li>Le <b>ricorrenti</b> (mutuo, stipendio, affitto…) si registrano da sole ogni mese nel giorno scelto. Con ✎ le modifichi (i movimenti già registrati non cambiano), con ⏸ le sospendi.</li>
 </ul>
         </div>
@@ -1468,8 +1480,9 @@ try{
         <!-- A ogni versione: aggiungi in cima una voce con lo stesso numero di app-version e lascia "open" solo sulla prima -->
         <div class="news" id="news" style="margin-top:16px;">
           <details open>
-            <summary>Versione 2026.12.31 <small>31 dicembre 2026</small></summary>
+            <summary>Versione 2026.12.31.1 <small>31 dicembre 2026</small></summary>
             <ul>
+              <li><b>Colore delle categorie:</b> in Budget tocca il pallino accanto al nome per cambiarlo. Si aggiorna anche nei grafici e nei movimenti.</li>
               <li><b>Novità:</b> qui trovi le modifiche principali di ogni versione. Dopo un aggiornamento, il messaggio di conferma ti porta a questo elenco.</li>
             </ul>
           </details>
@@ -1834,6 +1847,9 @@ async function confirmIt(msg, yes){
 /* ---------------- lookup ---------------- */
 function cat(id){ return S.categories.find(c=>c.id===id) || null; }
 function catName(id){ const c = cat(id); return c ? c.name : ''; }
+function hex6(v){ // il selettore del browser accetta solo #rrggbb, un backup può contenere anche #rgb o #rrggbbaa
+  return v.length < 7 ? '#' + v.slice(1,4).replace(/./g, '$&$&') : v.slice(0,7);
+}
 function catColor(id){ const c = cat(id); return c ? c.color : '#6E665D'; }
 
 /* ---------------- dati di esempio ---------------- */
@@ -2413,7 +2429,7 @@ function renderBudget(){
       const scale = Math.max(spent, lim) || 1;
       bar = '<div class="track" style="width:120px;"><div class="fill" style="width:'+Math.min(100, spent/scale*100).toFixed(1)+'%; background:'+(over?'var(--bad)':c.color)+'"></div></div>';
     }
-    return '<tr><td data-label="Categoria"><span class="nm" style="display:inline-flex; align-items:center; gap:7px;"><span class="swatch" style="background:'+c.color+'"></span>'+esc(c.name)+'</span></td>' +
+    return '<tr><td data-label="Categoria"><span class="nm" style="display:inline-flex; align-items:center; gap:9px;"><input type="color" class="swatch-pick" data-catcol="'+c.id+'" value="'+hex6(c.color)+'" title="Cambia colore" aria-label="Colore di '+esc(c.name)+'">'+esc(c.name)+'</span></td>' +
       '<td data-label="Tipo"><span class="chip">'+(c.type==='income'?'entrata':'uscita')+'</span></td>' +
       '<td data-label="Limite" class="num">'+(lim>0?esc(fmt(lim)):'<span class="muted">—</span>')+'</td>' +
       '<td data-label="Questo mese" class="num '+(over?'neg':'')+'">'+esc(fmt(spent))+'</td>' +
@@ -3188,6 +3204,10 @@ $('#catBody').addEventListener('click', async e=>{
     S.subscriptions.forEach(r=>{ if(r.catId===c.id) r.catId = ''; });
     save(); renderAll(); toast('Categoria eliminata.');
   }
+});
+$('#catBody').addEventListener('change', e=>{
+  const c = e.target.dataset.catcol && cat(e.target.dataset.catcol); if(!c) return;
+  c.color = e.target.value; save(); renderAll(); toast('Colore aggiornato.');
 });
 let editRec = null;
 function resetRecForm(){
