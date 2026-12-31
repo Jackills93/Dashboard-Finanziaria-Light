@@ -1103,6 +1103,7 @@ try{
           <button class="b ghost" id="btnPlClear">Azzera piano</button>
         </div>
         <p class="muted" id="plBaseInfo" style="margin:12px 0 0;"></p>
+        <p class="muted" id="plLimInfo" style="margin:8px 0 0; display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;" hidden><span id="plLimText"></span><button class="b ghost" id="btnPlLimits" style="padding:5px 12px; font-size:12px;">Allinea i limiti</button></p>
       </div>
 
       <div class="kpi-strip plan-kpis">
@@ -1153,6 +1154,7 @@ try{
 
       <div class="note">
         <p><b>Come funziona.</b> Il benchmark sono le spese realmente registrate nel periodo scelto, riportate a 12 mesi: se hai solo 4 mesi di dati, la media mensile viene moltiplicata per 12. «Proponi dal benchmark» riempie il piano con quei valori più il ritocco percentuale (per esempio l'inflazione), poi correggi categoria per categoria.</p>
+        <p>Il <b>limite mensile</b> di ogni spesa si aggiorna da solo: è il previsto annuo diviso 12. Se lo cambi a mano in Budget resta com'è, finché non modifichi il previsto di quella categoria.</p>
         <p>Le categorie segnate come <b>investimento</b> (es. PAC) hanno un blocco a parte: non sono spese, ma vanno coperte. Per questo in evidenza trovi quanto <b>resta</b> dopo spese e investimenti.</p>
         <p>Quando l'anno pianificato arriva, compare la colonna <b>Reale</b> con quanto hai speso finora e una barra che confronta l'andamento con il piano.</p>
       </div>
@@ -1446,6 +1448,7 @@ try{
   <li>In <b>Pianificazione</b> scegli l'anno da pianificare e il <b>benchmark</b>: gli ultimi 12 mesi o un anno intero di spese reali.</li>
   <li>Premi <b>Proponi dal benchmark</b>: ogni categoria riceve la spesa reale annua più il <b>ritocco %</b> (per esempio l'inflazione).</li>
   <li>Correggi le singole categorie nella colonna <b>Previsto / anno</b>: scostamento, mensile e risparmio previsto si aggiornano subito.</li>
+  <li>Il <b>limite mensile</b> di ogni spesa segue il piano (previsto diviso 12). Per riportare al piano anche i limiti cambiati a mano premi <b>Allinea i limiti</b>.</li>
   <li>Se hai un <b>PAC</b>, segna la sua categoria come <b>Investimento</b> in Budget: non conta tra le spese e vedi in evidenza quanto resta dopo averlo versato.</li>
   <li>Quando l'anno arriva compare la colonna <b>Reale</b>: la barra mostra quanto hai speso, la tacca dove dovresti essere oggi.</li>
 </ol>
@@ -1545,6 +1548,7 @@ try{
               <li><b>Conti per categoria:</b> li vedi raggruppati con il totale di ogni gruppo, e con i filtri scegli quali mostrare.</li>
               <li><b>Gestione conti:</b> ti avvisa quando la giacenza media di un conto supera 5.000 € e ti suggerisce quanto spostare su un conto più scarico.</li>
               <li><b>Pianificazione:</b> puoi segnare una categoria, come il PAC, come <b>investimento</b> in Budget. In evidenza trovi quanto resta dopo gli investimenti, in rosso se il piano non basta a coprirli.</li>
+              <li><b>Limiti dal piano:</b> quando scrivi una spesa prevista per l'anno, il limite mensile della categoria si aggiorna da solo (previsto diviso 12).</li>
               <li><b>Costi di gestione:</b> indica quanto costa ogni conto e vedi il totale all'anno.</li>
               <li><b>Novità:</b> qui trovi le modifiche principali di ogni versione. Dopo un aggiornamento, il messaggio di conferma ti porta a questo elenco.</li>
             </ul>
@@ -2749,6 +2753,49 @@ function renderPlan(){
   renderPlanTable('invest', bench, plan, actual, elapsed);
   renderPlanTable('income', bench, plan, actual, elapsed);
   renderPlanBars(bench, out, actual, elapsed);
+  renderPlanLimits();
+}
+/* Limiti mensili dal piano: previsto annuo / 12, solo per le spese (gli investimenti non hanno limite).
+   Il limite è uno solo per categoria, quindi segue un piano alla volta: quello dell'anno in corso
+   oppure, se non c'è, quello dell'anno prossimo. */
+function plHasPlan(y){ const p = (S.plans||{})[y] || {}; return Object.keys(p).some(k=>num(p[k]) > 0); }
+function plMonthly(v){ return Math.round(num(v)/12*100)/100; }
+function plLimitCats(){ return S.categories.filter(c=>c.type === 'expense' && !c.invest); }
+function plDrivesLimits(year){
+  const cy = new Date().getFullYear();
+  return +year === cy || (+year === cy+1 && !plHasPlan(cy));
+}
+function plLimitDiffs(year){
+  const plan = S.plans[year] || {};
+  return plLimitCats().filter(c=>num(plan[c.id]) > 0 && Math.abs(num(c.limit) - plMonthly(plan[c.id])) > .005).map(c=>[c, plMonthly(plan[c.id])]);
+}
+function renderPlanLimits(){
+  const cy = new Date().getFullYear(), drives = plDrivesLimits(plYear), n = drives ? plLimitDiffs(plYear).length : 0;
+  const any = plLimitCats().some(c=>num((S.plans[plYear]||{})[c.id]) > 0), later = !drives && +plYear > cy && any;
+  $('#plLimInfo').hidden = !(later || (drives && any));
+  $('#btnPlLimits').hidden = !n;
+  $('#plLimText').textContent = later ? 'I limiti mensili seguono il piano ' + (plHasPlan(cy) ? cy : cy+1) + ', non quello ' + plYear + '.'
+    : n ? (n === 1 ? '1 limite mensile è diverso' : n + ' limiti mensili sono diversi') + ' dal piano ' + plYear + '.'
+    : 'I limiti mensili delle categorie corrispondono al piano ' + plYear + '.';
+}
+// aggiorna solo le categorie il cui previsto è cambiato (gli altri limiti messi a mano restano)
+// e restituisce il testo da mostrare, vuoto se non è cambiato niente
+function syncPlanLimits(year, old, drives){
+  if(!drives) return '';
+  const plan = S.plans[year] || {}, changes = [];
+  plLimitCats().forEach(c=>{
+    const now = num(plan[c.id]), was = num(old[c.id]), cur = num(c.limit);
+    if(now === was) return;
+    const next = now > 0 ? plMonthly(now) : (cur === plMonthly(was) ? 0 : cur);
+    if(next !== cur) changes.push([c, next]);
+  });
+  return applyLimits(changes);
+}
+function applyLimits(changes){
+  changes.forEach(x=>{ x[0].limit = x[1]; });
+  if(!changes.length) return '';
+  const c = changes[0][0], v = changes[0][1];
+  return changes.length > 1 ? changes.length + ' limiti mensili aggiornati.' : v ? 'Limite di ' + c.name + ': ' + fmt(v) + ' al mese.' : 'Limite di ' + c.name + ' tolto.';
 }
 // 12 mesi: benchmark del mese (o stima dalla media se manca), piano mensile, reale dell'anno pianificato
 function renderPlanBars(bench, out, actual, elapsed){
@@ -2783,11 +2830,15 @@ $('#plYear').addEventListener('change', function(){ plYear = this.value; renderP
 $('#plBase').addEventListener('change', function(){ plBase = this.value; renderPlan(); });
 ['#plBodyOut','#plBodyInv','#plBodyIn'].forEach(sel=>$(sel).addEventListener('change', e=>{
   const k = e.target.dataset && e.target.dataset.plan; if(!k) return;
-  const v = num(e.target.value);
+  const v = num(e.target.value), old = Object.assign({}, S.plans[plYear]);
   S.plans[plYear] = S.plans[plYear] || {};
   if(v > 0) S.plans[plYear][k] = Math.round(v*100)/100; else delete S.plans[plYear][k];
-  markReal(); save(); renderPlan();
+  const msg = syncPlanLimits(plYear, old, plDrivesLimits(plYear));
+  markReal(); save(); renderAll(); if(msg) toast(msg);
 }));
+$('#btnPlLimits').addEventListener('click', ()=>{
+  const msg = applyLimits(plLimitDiffs(plYear)); markReal(); save(); renderAll(); if(msg) toast(msg);
+});
 $('#btnPlFill').addEventListener('click', async ()=>{
   const bench = plBench(plBase);
   if(!bench.n){ toast('Nel periodo di benchmark non ci sono movimenti da cui partire.', true); return; }
@@ -2800,13 +2851,17 @@ $('#btnPlFill').addEventListener('click', async ()=>{
     if(b > 0) plan[r.key] = Math.round(b * (1 + pct/100));
   }));
   S.plans[plYear] = plan;
-  markReal(); save(); renderPlan();
-  toast('Piano ' + plYear + ' proposto dal benchmark' + (pct ? ' ' + (pct>0?'+':'') + pct + '%' : '') + '. Ora correggi le singole categorie.');
+  const msg = syncPlanLimits(plYear, cur, plDrivesLimits(plYear));
+  markReal(); save(); renderAll();
+  toast('Piano ' + plYear + ' proposto dal benchmark' + (pct ? ' ' + (pct>0?'+':'') + pct + '%' : '') + '. ' + (msg ? msg + ' ' : '') + 'Ora correggi le singole categorie.');
 });
 $('#btnPlClear').addEventListener('click', async ()=>{
   if(!S.plans[plYear] || !Object.keys(S.plans[plYear]).length){ toast('Il piano ' + plYear + ' è già vuoto.'); return; }
   if(!await confirmIt('Azzero il piano ' + plYear + '?')) return;
-  delete S.plans[plYear]; save(); renderPlan(); toast('Piano ' + plYear + ' azzerato.');
+  const old = S.plans[plYear], drives = plDrivesLimits(plYear);
+  delete S.plans[plYear];
+  const msg = syncPlanLimits(plYear, old, drives);
+  save(); renderAll(); toast('Piano ' + plYear + ' azzerato.' + (msg ? ' ' + msg : ''));
 });
 
 /* ---------------- render: abbonamenti ---------------- */

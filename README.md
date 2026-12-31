@@ -72,6 +72,7 @@ La scheda **Pianificazione** serve a decidere quanto spendere l'anno prossimo pa
 3. Correggi le singole categorie nella colonna **Previsto / anno**. Per ognuna vedi il mensile, lo scostamento dal benchmark in euro e percentuale, e i totali.
 4. I riquadri in alto riassumono uscite pianificate, uscite del benchmark, investimenti ed entrate pianificate. In evidenza c'è il **risparmio previsto** oppure, se pianifichi investimenti, quanto **resta dopo il PAC**: in rosso se il piano non basta a coprirli. Le categorie si segnano come **Investimento** in Budget e non contano tra le spese.
 5. Il grafico **Uscite mese per mese** mette a confronto, mese per mese, il benchmark e il piano.
+6. Il **limite mensile** delle categorie di spesa si aggiorna da solo: previsto annuo diviso 12. Un limite cambiato a mano resta finché non modifichi il previsto di quella categoria; **Allinea i limiti** li riporta tutti al piano. I limiti seguono il piano dell'anno in corso o, se non c'è, quello dell'anno prossimo; gli investimenti non hanno limite.
 
 Quando l'anno pianificato arriva compare la colonna **Reale**: una barra mostra quanto hai già speso rispetto al piano, con una tacca che indica dove dovresti essere a quella data. La barra diventa gialla se vai più veloce del previsto e rossa se superi il piano.
 
